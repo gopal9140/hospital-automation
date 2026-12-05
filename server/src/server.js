@@ -3,7 +3,7 @@ import { env } from './config/env.js';
 import { testDatabaseConnection } from './config/db.js';
 
 async function startServer() {
-  app.listen(env.port, () => {
+  app.listen(env.port, '0.0.0.0', () => {
     console.log(`[API] Server listening on http://localhost:${env.port}`);
   });
 
