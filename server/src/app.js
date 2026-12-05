@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { env } from './config/env.js';
 import { testDatabaseConnection } from './config/db.js';
+import authRoutes from './routes/authRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -36,6 +37,8 @@ app.get('/api/health', async (_req, res) => {
   });
 });
 
+app.use('/api/auth', authRoutes);
+
 app.use((req, res) => {
   res.status(404).json({
     success: false,
@@ -48,6 +51,7 @@ app.use((err, _req, res, _next) => {
   res.status(statusCode).json({
     success: false,
     message: err.message || 'Internal server error',
+    ...(err.details ? { details: err.details } : {}),
   });
 });
 
