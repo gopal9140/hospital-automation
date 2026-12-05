@@ -24,6 +24,9 @@ import NurseCareLogPage from './pages/ipd/NurseCareLogPage.jsx';
 import LabOverviewPage from './pages/lab/LabOverviewPage.jsx';
 import LabOrdersPage from './pages/lab/LabOrdersPage.jsx';
 import LabCatalogPage from './pages/lab/LabCatalogPage.jsx';
+import PharmacyOverviewPage from './pages/pharmacy/PharmacyOverviewPage.jsx';
+import PharmacyPrescriptionsPage from './pages/pharmacy/PharmacyPrescriptionsPage.jsx';
+import PharmacyInventoryPage from './pages/pharmacy/PharmacyInventoryPage.jsx';
 import { ROLE_HOME_ROUTES } from './config/roleConfig.js';
 
 function RootRedirect() {
@@ -126,8 +129,9 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<RoleDashboardOverview sectionTitle="Pharmacy & Inventory" />} />
-            <Route path="*" element={<RoleDashboardOverview sectionTitle="Pharmacy Module (Coming in Branch 8)" />} />
+            <Route index element={<PharmacyOverviewPage />} />
+            <Route path="prescriptions" element={<PharmacyPrescriptionsPage />} />
+            <Route path="inventory" element={<PharmacyInventoryPage />} />
           </Route>
 
           {/* Lab Technician Workspace */}

@@ -111,8 +111,8 @@ export const ROLE_META = {
     ],
     nav: [
       { label: 'Pharmacy Desk', path: '/pharmacy', icon: Pill, active: true },
-      { label: 'Prescription Queue', path: '/pharmacy/prescriptions', icon: ClipboardList, branch: 'Branch 8' },
-      { label: 'Medicine Inventory', path: '/pharmacy/inventory', icon: Building2, branch: 'Branch 8' },
+      { label: 'Prescription Queue', path: '/pharmacy/prescriptions', icon: ClipboardList, active: true },
+      { label: 'Medicine Inventory', path: '/pharmacy/inventory', icon: Building2, active: true },
     ],
   },
   LAB_TECH: {
