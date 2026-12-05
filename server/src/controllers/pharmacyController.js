@@ -9,11 +9,16 @@ async function hydratePrescriptionsWithBatches(prescriptions) {
 
   const [items] = await pool.query(
     `SELECT
-       pi.id, pi.prescription_id AS prescriptionId, pi.medicine_id AS medicineId,
+       pi.id, pi.prescription_id AS prescriptionId,
+       COALESCE(pi.medicine_id, m.id) AS medicineId,
        pi.medicine_name AS medicineName, pi.dosage, pi.frequency,
        pi.duration_days AS durationDays, pi.quantity_prescribed AS quantityPrescribed,
-       pi.quantity_dispensed AS quantityDispensed, pi.instructions
+       pi.quantity_dispensed AS quantityDispensed, pi.instructions,
+       m.category AS medicineCategory, m.dosage_form AS dosageForm,
+       m.strength, m.unit_price AS unitPrice
      FROM prescription_items pi
+     LEFT JOIN medicines m
+       ON (m.id = pi.medicine_id OR (pi.medicine_id IS NULL AND LOWER(TRIM(m.name)) = LOWER(TRIM(pi.medicine_name))))
      WHERE pi.prescription_id IN (?)
      ORDER BY pi.id ASC`,
     [rxIds]
@@ -243,8 +248,8 @@ export const dispensePrescription = asyncHandler(async (req, res) => {
       );
 
       await connection.query(
-        'UPDATE prescription_items SET quantity_dispensed = quantity_dispensed + ? WHERE id = ?',
-        [qty, rxItem.id]
+        'UPDATE prescription_items SET medicine_id = COALESCE(medicine_id, ?), quantity_dispensed = quantity_dispensed + ? WHERE id = ?',
+        [batch.medicineId, qty, rxItem.id]
       );
 
       await connection.query(

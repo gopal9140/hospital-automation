@@ -3,6 +3,7 @@ import { Pill, Search } from 'lucide-react';
 import { pharmacyApi } from '../../api/pharmacyApi.js';
 import PageHeader from '../../components/PageHeader.jsx';
 import Modal from '../../components/Modal.jsx';
+import { RX_STATUS_LABELS } from '../../utils/displayLabels.js';
 
 export default function PharmacyPrescriptionsPage() {
   const [prescriptions, setPrescriptions] = useState([]);
@@ -164,13 +165,16 @@ export default function PharmacyPrescriptionsPage() {
                     <td className="py-3 px-4 text-xs text-slate-600">
                       {rx.items.map((it) => (
                         <div key={it.id}>
-                          {it.medicineName} ({it.quantityDispensed}/{it.quantityPrescribed})
+                          <strong>{it.medicineName}</strong>
+                          {it.medicineCategory ? ` [${it.medicineCategory}]` : ''} —{' '}
+                          {it.quantityDispensed}/{it.quantityPrescribed} issued
+                          {it.unitPrice ? ` (₹${it.unitPrice}/unit)` : ''}
                         </div>
                       ))}
                     </td>
                     <td className="py-3 px-4">
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
-                        {rx.status}
+                        {RX_STATUS_LABELS[rx.status] || rx.status}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -219,7 +223,8 @@ export default function PharmacyPrescriptionsPage() {
                   </div>
                   {row.batches.length === 0 ? (
                     <div className="text-xs text-rose-600 font-semibold">
-                      No in-stock non-expired batch available for this item.
+                      No active non-expired stock batch found for &ldquo;{row.medicineName}&rdquo;.
+                      Check Medicine Inventory or add a new batch.
                     </div>
                   ) : (
                     <div className="grid grid-cols-3 gap-2.5">

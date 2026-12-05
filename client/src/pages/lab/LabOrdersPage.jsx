@@ -511,31 +511,52 @@ export default function LabOrdersPage() {
             <table className="w-full text-xs text-left border border-slate-200 rounded-xl overflow-hidden">
               <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
                 <tr>
-                  <th className="py-2 px-3">Test</th>
+                  <th className="py-2 px-3">Test &amp; Department</th>
+                  <th className="py-2 px-3">Sample</th>
                   <th className="py-2 px-3">Observed Result</th>
-                  <th className="py-2 px-3">Reference Range</th>
-                  <th className="py-2 px-3">Status</th>
+                  <th className="py-2 px-3">Normal Range</th>
+                  <th className="py-2 px-3">Status &amp; Remarks</th>
+                  <th className="py-2 px-3 text-right">Cost</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {reportTarget.items.map((it) => (
                   <tr key={it.id} className={it.isAbnormal ? 'bg-rose-50/50' : ''}>
-                    <td className="py-2 px-3 font-semibold text-slate-900">{it.name}</td>
+                    <td className="py-2 px-3">
+                      <div className="font-semibold text-slate-900">{it.name}</div>
+                      <div className="text-[11px] text-slate-500">{it.category} Lab</div>
+                    </td>
+                    <td className="py-2 px-3 text-slate-600">{it.sampleType}</td>
                     <td className="py-2 px-3 font-mono font-bold">
                       {it.resultValue || '—'} {it.unit || ''}
                     </td>
                     <td className="py-2 px-3 text-slate-600">{it.normalRange || '—'}</td>
                     <td className="py-2 px-3">
                       {it.isAbnormal ? (
-                        <span className="font-bold text-rose-700">ABNORMAL</span>
+                        <span className="font-bold text-rose-700">Outside Normal Range</span>
                       ) : (
-                        <span className="text-emerald-700 font-semibold">Normal</span>
+                        <span className="text-emerald-700 font-semibold">Within Normal Range</span>
                       )}
+                      {it.remarks && (
+                        <div className="text-[11px] text-slate-600 mt-0.5">{it.remarks}</div>
+                      )}
+                      {it.verifiedByName && (
+                        <div className="text-[10px] text-slate-400">
+                          Verified by {it.verifiedByName}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-2 px-3 text-right font-semibold">
+                      ₹{Number(it.price || 0).toFixed(2)}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+
+            <div className="text-xs font-bold text-right text-slate-900">
+              Total Diagnostic Test Cost: ₹{Number(reportTarget.totalPrice || 0).toFixed(2)}
+            </div>
 
             <div className="flex justify-end no-print">
               <button

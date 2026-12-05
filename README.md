@@ -40,3 +40,6 @@ npm run client
 ```
 - Frontend: `http://localhost:5173`
 - Backend API: `http://localhost:5000/api/health`
+
+## Testing Guide
+See [TESTING_FLOW.md](./TESTING_FLOW.md) for the complete step-by-step startup and end-to-end testing guide across all 8 roles.

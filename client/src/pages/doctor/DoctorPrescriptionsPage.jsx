@@ -156,21 +156,35 @@ export default function DoctorPrescriptionsPage() {
             <table className="w-full text-xs text-left border border-slate-200 rounded-xl overflow-hidden">
               <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
                 <tr>
-                  <th className="py-2 px-3">Medicine</th>
-                  <th className="py-2 px-3">Dosage</th>
-                  <th className="py-2 px-3">Frequency</th>
-                  <th className="py-2 px-3">Days</th>
-                  <th className="py-2 px-3">Qty</th>
+                  <th className="py-2 px-3">Medicine &amp; Category</th>
+                  <th className="py-2 px-3">Dosage &amp; Schedule</th>
+                  <th className="py-2 px-3">Days / Qty</th>
+                  <th className="py-2 px-3 text-right">Est. Cost</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {selectedRx.items.map((it) => (
                   <tr key={it.id}>
-                    <td className="py-2 px-3 font-semibold text-slate-900">{it.medicineName}</td>
-                    <td className="py-2 px-3">{it.dosage}</td>
-                    <td className="py-2 px-3">{it.frequency}</td>
-                    <td className="py-2 px-3">{it.durationDays}</td>
-                    <td className="py-2 px-3">{it.quantityPrescribed}</td>
+                    <td className="py-2 px-3">
+                      <div className="font-semibold text-slate-900">{it.medicineName}</div>
+                      {it.medicineCategory && (
+                        <div className="text-[11px] text-slate-500">
+                          {it.medicineCategory}
+                          {it.dosageForm ? ` • ${it.dosageForm}` : ''}
+                        </div>
+                      )}
+                    </td>
+                    <td className="py-2 px-3">
+                      {it.dosage} — {it.frequency}
+                    </td>
+                    <td className="py-2 px-3">
+                      {it.durationDays}d / {it.quantityPrescribed} units
+                    </td>
+                    <td className="py-2 px-3 text-right font-semibold">
+                      {it.unitPrice
+                        ? `₹${(Number(it.unitPrice) * Number(it.quantityPrescribed)).toFixed(2)}`
+                        : '—'}
+                    </td>
                   </tr>
                 ))}
               </tbody>

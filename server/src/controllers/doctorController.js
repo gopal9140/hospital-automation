@@ -491,13 +491,21 @@ export const submitConsultation = asyncHandler(async (req, res) => {
       const rxId = rxRes.insertId;
 
       for (const item of prescriptionItems) {
+        let resolvedMedId = item.medicineId || null;
+        if (!resolvedMedId) {
+          const [[matchedMed]] = await connection.query(
+            'SELECT id FROM medicines WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1',
+            [item.medicineName]
+          );
+          if (matchedMed) resolvedMedId = matchedMed.id;
+        }
         await connection.query(
           `INSERT INTO prescription_items
            (prescription_id, medicine_id, medicine_name, dosage, frequency, duration_days, quantity_prescribed, instructions)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             rxId,
-            item.medicineId || null,
+            resolvedMedId,
             item.medicineName.trim(),
             item.dosage.trim(),
             item.frequency.trim(),
@@ -637,12 +645,14 @@ export const listDoctorPrescriptions = asyncHandler(async (req, res) => {
   if (prescriptions.length > 0) {
     const ids = prescriptions.map((r) => r.id);
     const [items] = await pool.query(
-      `SELECT id, prescription_id AS prescriptionId, medicine_name AS medicineName,
-              dosage, frequency, duration_days AS durationDays,
-              quantity_prescribed AS quantityPrescribed, quantity_dispensed AS quantityDispensed,
-              instructions
-       FROM prescription_items
-       WHERE prescription_id IN (?)`,
+      `SELECT pi.id, pi.prescription_id AS prescriptionId, pi.medicine_name AS medicineName,
+              pi.dosage, pi.frequency, pi.duration_days AS durationDays,
+              pi.quantity_prescribed AS quantityPrescribed, pi.quantity_dispensed AS quantityDispensed,
+              pi.instructions, m.category AS medicineCategory, m.dosage_form AS dosageForm,
+              m.strength, m.unit_price AS unitPrice
+       FROM prescription_items pi
+       LEFT JOIN medicines m ON m.id = pi.medicine_id
+       WHERE pi.prescription_id IN (?)`,
       [ids]
     );
     const map = new Map();

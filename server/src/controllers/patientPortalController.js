@@ -196,11 +196,16 @@ export const getMyMedicalRecords = asyncHandler(async (req, res) => {
   const patientId = await resolvePatientIdForUser(req);
 
   const [consultations] = await pool.query(
-    `SELECT c.id, c.chief_complaint AS chiefComplaint, c.diagnosis, c.advice,
+    `SELECT c.id, c.chief_complaint AS chiefComplaint, c.clinical_notes AS clinicalNotes,
+            c.diagnosis, c.icd_code AS icdCode, c.advice,
             DATE_FORMAT(c.follow_up_date, '%Y-%m-%d') AS followUpDate,
-            c.created_at AS createdAt, u.full_name AS doctorName
+            c.created_at AS createdAt, u.full_name AS doctorName,
+            d.name AS departmentName, sp.specialization,
+            COALESCE(sp.consultation_fee, d.consultation_fee, 500) AS consultationFee
      FROM consultations c
      INNER JOIN users u ON u.id = c.doctor_user_id
+     LEFT JOIN staff_profiles sp ON sp.user_id = u.id
+     LEFT JOIN departments d ON d.id = sp.department_id
      WHERE c.patient_id = ?
      ORDER BY c.created_at DESC`,
     [patientId]
@@ -208,9 +213,11 @@ export const getMyMedicalRecords = asyncHandler(async (req, res) => {
 
   const [prescriptions] = await pool.query(
     `SELECT rx.id, rx.rx_code AS rxCode, rx.status, rx.notes, rx.created_at AS createdAt,
-            u.full_name AS doctorName
+            u.full_name AS doctorName, d.name AS departmentName, sp.specialization
      FROM prescriptions rx
      INNER JOIN users u ON u.id = rx.doctor_user_id
+     LEFT JOIN staff_profiles sp ON sp.user_id = u.id
+     LEFT JOIN departments d ON d.id = sp.department_id
      WHERE rx.patient_id = ?
      ORDER BY rx.created_at DESC`,
     [patientId]
@@ -219,24 +226,50 @@ export const getMyMedicalRecords = asyncHandler(async (req, res) => {
   if (prescriptions.length > 0) {
     const ids = prescriptions.map((r) => r.id);
     const [items] = await pool.query(
-      `SELECT id, prescription_id AS prescriptionId, medicine_name AS medicineName,
-              dosage, frequency, duration_days AS durationDays, quantity_prescribed AS quantityPrescribed
-       FROM prescription_items WHERE prescription_id IN (?)`,
+      `SELECT
+         pi.id, pi.prescription_id AS prescriptionId, pi.medicine_name AS medicineName,
+         pi.dosage, pi.frequency, pi.duration_days AS durationDays,
+         pi.quantity_prescribed AS quantityPrescribed, pi.quantity_dispensed AS quantityDispensed,
+         pi.instructions,
+         m.category AS medicineCategory, m.generic_name AS genericName,
+         m.dosage_form AS dosageForm, m.strength, m.unit_price AS unitPrice,
+         COALESCE(SUM(pd.total_price), 0) AS dispensedCost
+       FROM prescription_items pi
+       LEFT JOIN medicines m ON m.id = pi.medicine_id
+       LEFT JOIN pharmacy_dispenses pd ON pd.prescription_item_id = pi.id
+       WHERE pi.prescription_id IN (?)
+       GROUP BY pi.id, pi.prescription_id, pi.medicine_name, pi.dosage, pi.frequency,
+                pi.duration_days, pi.quantity_prescribed, pi.quantity_dispensed, pi.instructions,
+                m.category, m.generic_name, m.dosage_form, m.strength, m.unit_price`,
       [ids]
     );
     const map = new Map();
     for (const it of items) {
+      const unitPrice = Number(it.unitPrice || 0);
+      const estimatedCost =
+        Number(it.dispensedCost) > 0
+          ? Number(it.dispensedCost)
+          : unitPrice * Number(it.quantityPrescribed || 0);
+      it.unitPrice = unitPrice;
+      it.estimatedCost = estimatedCost;
       if (!map.has(it.prescriptionId)) map.set(it.prescriptionId, []);
       map.get(it.prescriptionId).push(it);
     }
-    for (const rx of prescriptions) rx.items = map.get(rx.id) || [];
+    for (const rx of prescriptions) {
+      rx.items = map.get(rx.id) || [];
+      rx.totalEstimatedCost = rx.items.reduce((sum, it) => sum + Number(it.estimatedCost || 0), 0);
+    }
   }
 
   const [labOrders] = await pool.query(
-    `SELECT lo.id, lo.order_code AS orderCode, lo.status, lo.ordered_at AS orderedAt,
-            lo.completed_at AS completedAt, u.full_name AS orderedByName
+    `SELECT lo.id, lo.order_code AS orderCode, lo.status, lo.priority,
+            lo.clinical_notes AS clinicalNotes,
+            lo.ordered_at AS orderedAt, lo.completed_at AS completedAt,
+            u.full_name AS orderedByName, d.name AS departmentName
      FROM lab_orders lo
      INNER JOIN users u ON u.id = lo.ordered_by_user_id
+     LEFT JOIN staff_profiles sp ON sp.user_id = u.id
+     LEFT JOIN departments d ON d.id = sp.department_id
      WHERE lo.patient_id = ?
      ORDER BY lo.ordered_at DESC`,
     [patientId]
@@ -245,11 +278,17 @@ export const getMyMedicalRecords = asyncHandler(async (req, res) => {
   if (labOrders.length > 0) {
     const ids = labOrders.map((l) => l.id);
     const [items] = await pool.query(
-      `SELECT loi.id, loi.lab_order_id AS labOrderId, t.name, t.normal_range AS normalRange,
-              t.unit, loi.result_value AS resultValue, loi.is_abnormal AS isAbnormal
+      `SELECT
+         loi.id, loi.lab_order_id AS labOrderId,
+         t.code AS testCode, t.name, t.category AS testCategory, t.sample_type AS sampleType,
+         t.normal_range AS normalRange, t.unit, t.price,
+         loi.result_value AS resultValue, loi.is_abnormal AS isAbnormal,
+         loi.remarks, loi.verified_at AS verifiedAt, vu.full_name AS verifiedByName
        FROM lab_order_items loi
        INNER JOIN lab_tests_catalog t ON t.id = loi.lab_test_id
-       WHERE loi.lab_order_id IN (?)`,
+       LEFT JOIN users vu ON vu.id = loi.verified_by_user_id
+       WHERE loi.lab_order_id IN (?)
+       ORDER BY loi.id ASC`,
       [ids]
     );
     const map = new Map();
@@ -257,7 +296,10 @@ export const getMyMedicalRecords = asyncHandler(async (req, res) => {
       if (!map.has(it.labOrderId)) map.set(it.labOrderId, []);
       map.get(it.labOrderId).push(it);
     }
-    for (const lo of labOrders) lo.items = map.get(lo.id) || [];
+    for (const lo of labOrders) {
+      lo.items = map.get(lo.id) || [];
+      lo.totalCost = lo.items.reduce((sum, it) => sum + Number(it.price || 0), 0);
+    }
   }
 
   res.json({ success: true, consultations, prescriptions, labOrders });
