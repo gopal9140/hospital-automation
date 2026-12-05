@@ -5,6 +5,7 @@ import { receptionApi } from '../../api/receptionApi.js';
 import PageHeader from '../../components/PageHeader.jsx';
 import Modal from '../../components/Modal.jsx';
 import LiveQueueTracker from '../../components/LiveQueueTracker.jsx';
+import { APPT_STATUS_LABELS, formatCurrency } from '../../utils/displayLabels.js';
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -155,7 +156,7 @@ export default function PatientAppointmentsPage() {
                     </td>
                     <td className="py-3 px-4">
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
-                        {a.status}
+                        {APPT_STATUS_LABELS[a.status] || a.status}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -196,7 +197,8 @@ export default function PatientAppointmentsPage() {
             >
               {doctors.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.fullName} — {d.departmentName || 'OPD'} (₹{d.consultationFee})
+                  {d.fullName} — {d.departmentName || 'General'} Department (Visit Fee:{' '}
+                  {formatCurrency(d.consultationFee)})
                 </option>
               ))}
             </select>

@@ -4,6 +4,10 @@ import { billingApi } from '../../api/billingApi.js';
 import { receptionApi } from '../../api/receptionApi.js';
 import PageHeader from '../../components/PageHeader.jsx';
 import Modal from '../../components/Modal.jsx';
+import {
+  BILL_CATEGORY_LABELS,
+  INVOICE_STATUS_LABELS,
+} from '../../utils/displayLabels.js';
 
 const EMPTY_ITEM = {
   category: 'CONSULTATION',
@@ -333,13 +337,11 @@ export default function BillingInvoicesPage() {
                   }
                   className="col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"
                 >
-                  {['CONSULTATION', 'ROOM_CHARGE', 'LAB_TEST', 'PHARMACY', 'PROCEDURE', 'OTHER'].map(
-                    (c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    )
-                  )}
+                  {Object.entries(BILL_CATEGORY_LABELS).map(([c, label]) => (
+                    <option key={c} value={c}>
+                      {label}
+                    </option>
+                  ))}
                 </select>
                 <input
                   type="text"
@@ -586,14 +588,15 @@ export default function BillingInvoicesPage() {
                 Patient: <strong>{printTarget.patientName}</strong> ({printTarget.uhid})
               </span>
               <span>
-                Status: <strong>{printTarget.status}</strong>
+                Status:{' '}
+                <strong>{INVOICE_STATUS_LABELS[printTarget.status] || printTarget.status}</strong>
               </span>
             </div>
 
             <table className="w-full text-xs text-left border border-slate-200 rounded-xl overflow-hidden">
               <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
                 <tr>
-                  <th className="py-2 px-3">Category</th>
+                  <th className="py-2 px-3">Department / Service</th>
                   <th className="py-2 px-3">Description</th>
                   <th className="py-2 px-3">Qty</th>
                   <th className="py-2 px-3 text-right">Amount</th>
@@ -602,7 +605,9 @@ export default function BillingInvoicesPage() {
               <tbody className="divide-y divide-slate-100">
                 {printTarget.items.map((it) => (
                   <tr key={it.id}>
-                    <td className="py-2 px-3 font-mono text-[11px]">{it.category}</td>
+                    <td className="py-2 px-3 text-[11px] font-medium text-slate-700">
+                      {BILL_CATEGORY_LABELS[it.category] || it.category}
+                    </td>
                     <td className="py-2 px-3">{it.description}</td>
                     <td className="py-2 px-3">{it.quantity}</td>
                     <td className="py-2 px-3 text-right font-semibold">

@@ -486,7 +486,7 @@ export default function DoctorConsultationPage() {
                         <option value="">Custom Medicine</option>
                         {catalogs.medicines.map((m) => (
                           <option key={m.id} value={m.id}>
-                            {m.name} (Stock: {m.stockAvailable})
+                            {m.name} [{m.category}] — ₹{m.unitPrice} (Stock: {m.stockAvailable})
                           </option>
                         ))}
                       </select>
