@@ -11,10 +11,12 @@ const todayISO = () => new Date().toISOString().slice(0, 10);
 
 export default function PatientAppointmentsPage() {
   const [appointments, setAppointments] = useState([]);
+  const [activeAdmission, setActiveAdmission] = useState(null);
   const [doctors, setDoctors] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [banner, setBanner] = useState('');
+  const [bookError, setBookError] = useState('');
 
   const [bookModal, setBookModal] = useState(false);
   const [form, setForm] = useState({
@@ -33,6 +35,7 @@ export default function PatientAppointmentsPage() {
         receptionApi.getDoctorsAndDepartments(),
       ]);
       setAppointments(apptsRes.appointments || []);
+      setActiveAdmission(apptsRes.activeAdmission || null);
       const docList = docRes.doctors || [];
       const deptList = docRes.departments || [];
       setDoctors(docList);
@@ -59,6 +62,8 @@ export default function PatientAppointmentsPage() {
 
   const handleBook = async (e) => {
     e.preventDefault();
+    if (activeAdmission) return;
+    setBookError('');
     try {
       const res = await patientPortalApi.bookAppointment({
         doctorUserId: Number(form.doctorUserId),
@@ -73,7 +78,7 @@ export default function PatientAppointmentsPage() {
       window.dispatchEvent(new CustomEvent('hms:notifications-updated'));
       loadData();
     } catch (err) {
-      alert(err.response?.data?.message || 'Could not book appointment.');
+      setBookError(err.response?.data?.message || 'Could not book appointment.');
     }
   };
 
@@ -91,14 +96,33 @@ export default function PatientAppointmentsPage() {
         actions={
           <button
             type="button"
-            onClick={() => setBookModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold cursor-pointer"
+            disabled={Boolean(activeAdmission)}
+            onClick={() => {
+              setBookError('');
+              setBookModal(true);
+            }}
+            title={
+              activeAdmission
+                ? `Unavailable while admitted to ${activeAdmission.wardName} — Bed ${activeAdmission.bedNumber}`
+                : 'Book new OPD appointment'
+            }
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             Book Appointment
           </button>
         }
       />
+
+      {activeAdmission && (
+        <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+          <strong>Currently Admitted to Ward:</strong> You are admitted in{' '}
+          <strong>
+            {activeAdmission.wardName} — Bed {activeAdmission.bedNumber}
+          </strong>{' '}
+          ({activeAdmission.admissionCode}). New OPD appointments are unavailable while you are admitted to a hospital bed.
+        </div>
+      )}
 
       {banner && (
         <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm text-emerald-700">
@@ -180,6 +204,11 @@ export default function PatientAppointmentsPage() {
 
       <Modal open={bookModal} onClose={() => setBookModal(false)} title="Book New OPD Appointment">
         <form onSubmit={handleBook} className="space-y-4">
+          {bookError && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700">
+              {bookError}
+            </div>
+          )}
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">Doctor *</label>
             <select

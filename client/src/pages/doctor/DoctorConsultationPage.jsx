@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
+  BedDouble,
   CheckCircle2,
   ClipboardList,
   FlaskConical,
@@ -10,8 +11,11 @@ import {
   Plus,
   Trash2,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { doctorApi } from '../../api/doctorApi.js';
+import { ipdApi } from '../../api/ipdApi.js';
 import PageHeader from '../../components/PageHeader.jsx';
+import Modal from '../../components/Modal.jsx';
 
 const EMPTY_RX_ROW = {
   medicineId: '',
@@ -26,6 +30,7 @@ const EMPTY_RX_ROW = {
 export default function DoctorConsultationPage() {
   const { appointmentId } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [queue, setQueue] = useState([]);
   const [selectedAppt, setSelectedAppt] = useState(null);
@@ -60,6 +65,20 @@ export default function DoctorConsultationPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [resultBanner, setResultBanner] = useState(null);
+
+  // Ward admission modal state
+  const [admitModal, setAdmitModal] = useState(false);
+  const [wards, setWards] = useState([]);
+  const [admitLoadingBeds, setAdmitLoadingBeds] = useState(false);
+  const [admitForm, setAdmitForm] = useState({
+    wardId: '',
+    bedId: '',
+    admissionReason: '',
+    completeAppointment: false,
+  });
+  const [admitSubmitting, setAdmitSubmitting] = useState(false);
+  const [admitError, setAdmitError] = useState('');
+  const [admissionBanner, setAdmissionBanner] = useState('');
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
@@ -104,8 +123,86 @@ export default function DoctorConsultationPage() {
 
   const handleSelectAppointment = (id) => {
     setResultBanner(null);
+    setAdmissionBanner('');
     setError('');
     navigate(`/doctor/consultations/${id}`);
+  };
+
+  const openAdmitModal = async () => {
+    if (!selectedAppt || !emr) return;
+    setAdmitError('');
+    setAdmitModal(true);
+    setAdmitLoadingBeds(true);
+    try {
+      const ipdRes = await ipdApi.getOverview();
+      const wardList = ipdRes.wards || [];
+      setWards(wardList);
+
+      const preferredWard =
+        wardList.find((w) => (w.beds || []).some((b) => b.status === 'AVAILABLE')) ||
+        wardList[0] ||
+        null;
+      const firstFreeBed =
+        preferredWard?.beds?.find((b) => b.status === 'AVAILABLE') || null;
+
+      setAdmitForm({
+        wardId: preferredWard ? String(preferredWard.id) : '',
+        bedId: firstFreeBed ? String(firstFreeBed.id) : '',
+        admissionReason:
+          diagnosis.trim() || chiefComplaint.trim() || selectedAppt.reason || '',
+        completeAppointment: false,
+      });
+    } catch (err) {
+      setAdmitError(err.response?.data?.message || 'Could not load wards and available beds.');
+    } finally {
+      setAdmitLoadingBeds(false);
+    }
+  };
+
+  const handleWardChange = (wardId) => {
+    const ward = wards.find((w) => String(w.id) === String(wardId));
+    const firstFreeBed = ward?.beds?.find((b) => b.status === 'AVAILABLE') || null;
+    setAdmitForm((prev) => ({
+      ...prev,
+      wardId,
+      bedId: firstFreeBed ? String(firstFreeBed.id) : '',
+    }));
+  };
+
+  const handleAdmitSubmit = async (e) => {
+    e.preventDefault();
+    if (!selectedAppt || !emr) return;
+    setAdmitError('');
+    setAdmitSubmitting(true);
+    try {
+      const res = await ipdApi.admitPatient({
+        patientId: emr.patient.id,
+        doctorUserId: Number(selectedAppt.doctorUserId || user?.id),
+        bedId: Number(admitForm.bedId),
+        admissionReason: admitForm.admissionReason.trim(),
+        appointmentId: selectedAppt.id,
+        completeAppointment: Boolean(admitForm.completeAppointment),
+      });
+
+      setAdmissionBanner(res.message);
+      setAdmitModal(false);
+
+      const emrRes = await doctorApi.getPatientEmr(selectedAppt.patientId);
+      setEmr(emrRes);
+
+      if (admitForm.completeAppointment) {
+        setSelectedAppt((prev) => (prev ? { ...prev, status: 'COMPLETED' } : prev));
+        setQueue((prev) =>
+          prev.map((q) => (q.id === selectedAppt.id ? { ...q, status: 'COMPLETED' } : q))
+        );
+      }
+
+      window.dispatchEvent(new CustomEvent('hms:notifications-updated'));
+    } catch (err) {
+      setAdmitError(err.response?.data?.message || 'Could not admit patient to ward.');
+    } finally {
+      setAdmitSubmitting(false);
+    }
   };
 
   const addRxRow = () => {
@@ -271,13 +368,50 @@ export default function DoctorConsultationPage() {
               )}
             </div>
 
-            {emr.patient.allergies && (
-              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                Allergies: {emr.patient.allergies}
-              </div>
-            )}
+            <div className="flex items-center gap-2.5 flex-wrap">
+              {emr.patient.allergies && (
+                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  Allergies: {emr.patient.allergies}
+                </div>
+              )}
+
+              {emr.activeAdmission ? (
+                <Link
+                  to="/ipd/beds"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-semibold hover:bg-indigo-100"
+                >
+                  <BedDouble className="w-4 h-4 shrink-0" />
+                  Admitted: {emr.activeAdmission.wardName} — Bed {emr.activeAdmission.bedNumber} (
+                  {emr.activeAdmission.admissionCode})
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  onClick={openAdmitModal}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer"
+                >
+                  <BedDouble className="w-4 h-4 shrink-0" />
+                  Admit to Ward
+                </button>
+              )}
+            </div>
           </div>
+
+          {admissionBanner && (
+            <div className="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="flex items-start gap-2.5">
+                <BedDouble className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
+                <div className="text-sm font-semibold">{admissionBanner}</div>
+              </div>
+              <Link
+                to="/ipd/beds"
+                className="px-3.5 py-2 rounded-xl bg-indigo-700 text-white text-xs font-semibold shrink-0"
+              >
+                Open Ward &amp; Bed Board
+              </Link>
+            </div>
+          )}
 
           {resultBanner && (
             <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -698,7 +832,17 @@ export default function DoctorConsultationPage() {
                 )}
               </div>
 
-              <div className="pt-2 flex justify-end">
+              <div className="pt-2 flex flex-wrap items-center justify-end gap-3">
+                {!emr.activeAdmission && (
+                  <button
+                    type="button"
+                    onClick={openAdmitModal}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 text-sm font-semibold cursor-pointer"
+                  >
+                    <BedDouble className="w-4 h-4" />
+                    Admit to Ward
+                  </button>
+                )}
                 <button
                   type="submit"
                   disabled={submitting || selectedAppt.status === 'COMPLETED'}
@@ -815,6 +959,160 @@ export default function DoctorConsultationPage() {
               </div>
             </div>
           </div>
+
+          <Modal
+            open={admitModal}
+            onClose={() => setAdmitModal(false)}
+            title="Admit Patient to Ward / Bed"
+          >
+            <form onSubmit={handleAdmitSubmit} className="space-y-4">
+              {admitError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-sm text-rose-700">
+                  {admitError}
+                </div>
+              )}
+
+              <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                <div>
+                  Patient:{' '}
+                  <strong>
+                    {emr.patient.fullName} ({emr.patient.uhid})
+                  </strong>
+                </div>
+                <div>
+                  Attending Doctor: <strong>{selectedAppt.doctorName || user?.fullName}</strong>
+                </div>
+              </div>
+
+              {admitLoadingBeds ? (
+                <div className="py-6 text-center text-sm text-slate-500">
+                  Loading hospital wards and available beds...
+                </div>
+              ) : (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Select Ward *
+                    </label>
+                    <select
+                      required
+                      value={admitForm.wardId}
+                      onChange={(e) => handleWardChange(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    >
+                      {wards.length === 0 ? (
+                        <option value="">No active wards configured</option>
+                      ) : (
+                        wards.map((w) => {
+                          const freeCount = (w.beds || []).filter(
+                            (b) => b.status === 'AVAILABLE'
+                          ).length;
+                          return (
+                            <option key={w.id} value={w.id}>
+                              {w.name} ({w.wardType} • Floor {w.floor} • ₹{w.dailyRate}/day) —{' '}
+                              {freeCount} bed{freeCount === 1 ? '' : 's'} free
+                            </option>
+                          );
+                        })
+                      )}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Available Bed *
+                    </label>
+                    {(() => {
+                      const selectedWard = wards.find(
+                        (w) => String(w.id) === String(admitForm.wardId)
+                      );
+                      const freeBeds = (selectedWard?.beds || []).filter(
+                        (b) => b.status === 'AVAILABLE'
+                      );
+                      return (
+                        <select
+                          required
+                          value={admitForm.bedId}
+                          onChange={(e) =>
+                            setAdmitForm((prev) => ({ ...prev, bedId: e.target.value }))
+                          }
+                          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                        >
+                          {freeBeds.length === 0 ? (
+                            <option value="">No available beds in this ward</option>
+                          ) : (
+                            freeBeds.map((b) => (
+                              <option key={b.id} value={b.id}>
+                                Bed {b.bedNumber}
+                              </option>
+                            ))
+                          )}
+                        </select>
+                      );
+                    })()}
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">
+                      Admission Reason / Diagnosis *
+                    </label>
+                    <textarea
+                      rows={2}
+                      required
+                      value={admitForm.admissionReason}
+                      onChange={(e) =>
+                        setAdmitForm((prev) => ({ ...prev, admissionReason: e.target.value }))
+                      }
+                      placeholder="e.g. Severe dehydration / IV observation"
+                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    />
+                  </div>
+
+                  {selectedAppt.status !== 'COMPLETED' && (
+                    <label className="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={admitForm.completeAppointment}
+                        onChange={(e) =>
+                          setAdmitForm((prev) => ({
+                            ...prev,
+                            completeAppointment: e.target.checked,
+                          }))
+                        }
+                        className="mt-0.5"
+                      />
+                      <span>
+                        <strong className="block">
+                          Mark current OPD visit as Completed
+                        </strong>
+                        <span className="text-slate-500">
+                          Leave unchecked if you still want to finish writing diagnosis,
+                          medicines, or lab tests on this page.
+                        </span>
+                      </span>
+                    </label>
+                  )}
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setAdmitModal(false)}
+                      className="px-4 py-2 rounded-xl border border-slate-300 text-sm cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={admitSubmitting || !admitForm.bedId}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-semibold cursor-pointer"
+                    >
+                      {admitSubmitting ? 'Admitting...' : 'Confirm Ward Admission'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </form>
+          </Modal>
         </>
       )}
     </div>

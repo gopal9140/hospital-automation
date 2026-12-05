@@ -3,6 +3,7 @@ import { AppError, asyncHandler } from '../utils/errors.js';
 import { logAudit } from '../utils/audit.js';
 import { generateNextSequenceCode } from '../utils/idGenerator.js';
 import { sendNotification } from '../utils/notificationService.js';
+import { getActivePatientAdmission } from '../utils/admissionHelpers.js';
 
 export const getDoctorOverview = asyncHandler(async (req, res) => {
   const doctorId = req.user.id;
@@ -38,6 +39,7 @@ export const getDoctorOverview = asyncHandler(async (req, res) => {
        p.id AS patientId, p.uhid, p.full_name AS patientName, p.gender,
        p.blood_group AS bloodGroup, p.phone AS patientPhone, p.allergies,
        d.name AS departmentName,
+       a.doctor_user_id AS doctorUserId,
        u.full_name AS doctorName,
        c.id AS consultationId
      FROM appointments a
@@ -361,9 +363,12 @@ export const getPatientEmr = asyncHandler(async (req, res) => {
     }
   }
 
+  const activeAdmission = await getActivePatientAdmission(pool, patientId);
+
   res.json({
     success: true,
     patient,
+    activeAdmission,
     vitals,
     consultations,
     prescriptions,

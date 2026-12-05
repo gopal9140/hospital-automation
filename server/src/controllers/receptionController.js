@@ -4,6 +4,11 @@ import { AppError, asyncHandler } from '../utils/errors.js';
 import { logAudit } from '../utils/audit.js';
 import { generateNextSequenceCode } from '../utils/idGenerator.js';
 import { sendNotification } from '../utils/notificationService.js';
+import {
+  ensurePatientNotAdmitted,
+  getActiveAdmissionMap,
+  getActivePatientAdmission,
+} from '../utils/admissionHelpers.js';
 
 export const getReceptionOverview = asyncHandler(async (_req, res) => {
   const [[patientStats]] = await pool.query('SELECT COUNT(*) AS totalPatients FROM patients');
@@ -109,7 +114,16 @@ export const listPatients = asyncHandler(async (req, res) => {
     params
   );
 
-  res.json({ success: true, patients });
+  const admissionMap = await getActiveAdmissionMap(
+    pool,
+    patients.map((p) => p.id)
+  );
+  const enrichedPatients = patients.map((p) => ({
+    ...p,
+    activeAdmission: admissionMap.get(p.id) || null,
+  }));
+
+  res.json({ success: true, patients: enrichedPatients });
 });
 
 export const getPatientById = asyncHandler(async (req, res) => {
@@ -145,7 +159,9 @@ export const getPatientById = asyncHandler(async (req, res) => {
     [id]
   );
 
-  res.json({ success: true, patient, appointments });
+  const activeAdmission = await getActivePatientAdmission(pool, id);
+
+  res.json({ success: true, patient, appointments, activeAdmission });
 });
 
 export const registerPatientByDesk = asyncHandler(async (req, res) => {
@@ -395,6 +411,8 @@ export const createAppointment = asyncHandler(async (req, res) => {
     );
     if (!patient) throw new AppError('Patient not found.', 404);
     patientInfo = patient;
+
+    await ensurePatientNotAdmitted(connection, patientId);
 
     const [[doctor]] = await connection.query(
       `SELECT u.id, u.full_name AS fullName, u.phone FROM users u

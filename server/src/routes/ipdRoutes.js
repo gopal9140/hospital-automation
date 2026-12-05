@@ -23,6 +23,8 @@ const admitSchema = z.object({
   doctorUserId: z.number().int().positive(),
   bedId: z.number().int().positive(),
   admissionReason: z.string().min(2).max(500),
+  appointmentId: z.number().int().positive().optional().nullable(),
+  completeAppointment: z.boolean().optional(),
 });
 
 const transferSchema = z.object({

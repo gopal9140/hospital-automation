@@ -45,6 +45,9 @@ export default function ReceptionAppointmentsPage() {
   const [reschedTarget, setReschedTarget] = useState(null);
   const [reschedForm, setReschedForm] = useState({ appointmentDate: todayISO(), appointmentTime: '10:30' });
 
+  const selectedPatient = patients.find((p) => String(p.id) === String(bookForm.patientId)) || null;
+  const selectedPatientAdmission = selectedPatient?.activeAdmission || null;
+
   const loadAppointments = useCallback(async () => {
     setLoading(true);
     try {
@@ -154,7 +157,11 @@ export default function ReceptionAppointmentsPage() {
         actions={
           <button
             type="button"
-            onClick={() => setBookModal(true)}
+            onClick={() => {
+              setBookError('');
+              loadLookups();
+              setBookModal(true);
+            }}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -340,15 +347,30 @@ export default function ReceptionAppointmentsPage() {
             <select
               required
               value={bookForm.patientId}
-              onChange={(e) => setBookForm({ ...bookForm, patientId: e.target.value })}
+              onChange={(e) => {
+                setBookError('');
+                setBookForm({ ...bookForm, patientId: e.target.value });
+              }}
               className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
             >
               {patients.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.fullName} ({p.uhid}) — {p.phone}
+                  {p.activeAdmission
+                    ? ` [Admitted: ${p.activeAdmission.wardName} / Bed ${p.activeAdmission.bedNumber}]`
+                    : ''}
                 </option>
               ))}
             </select>
+            {selectedPatientAdmission && (
+              <div className="mt-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                <strong>Appointment Unavailable:</strong> {selectedPatient?.fullName} is currently admitted to{' '}
+                <strong>
+                  {selectedPatientAdmission.wardName} — Bed {selectedPatientAdmission.bedNumber}
+                </strong>{' '}
+                ({selectedPatientAdmission.admissionCode}). Discharge the patient before booking a new OPD appointment.
+              </div>
+            )}
           </div>
 
           <div>
@@ -463,8 +485,8 @@ export default function ReceptionAppointmentsPage() {
             </button>
             <button
               type="submit"
-              disabled={saving}
-              className="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-semibold cursor-pointer"
+              disabled={saving || Boolean(selectedPatientAdmission)}
+              className="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold cursor-pointer"
             >
               {saving ? 'Booking...' : 'Confirm Appointment'}
             </button>

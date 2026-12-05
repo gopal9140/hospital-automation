@@ -82,7 +82,14 @@ export const getIpdOverview = asyncHandler(async (_req, res) => {
 });
 
 export const admitPatient = asyncHandler(async (req, res) => {
-  const { patientId, doctorUserId, bedId, admissionReason } = req.body;
+  const {
+    patientId,
+    doctorUserId,
+    bedId,
+    admissionReason,
+    appointmentId = null,
+    completeAppointment = false,
+  } = req.body;
 
   const connection = await pool.getConnection();
   let admissionId;
@@ -145,6 +152,15 @@ export const admitPatient = asyncHandler(async (req, res) => {
     admissionId = admRes.insertId;
 
     await connection.query("UPDATE beds SET status = 'OCCUPIED' WHERE id = ?", [bedId]);
+
+    if (appointmentId && completeAppointment) {
+      await connection.query(
+        `UPDATE appointments
+         SET status = 'COMPLETED'
+         WHERE id = ? AND patient_id = ? AND status IN ('SCHEDULED', 'CHECKED_IN', 'IN_CONSULTATION')`,
+        [appointmentId, patientId]
+      );
+    }
 
     await connection.commit();
   } catch (err) {

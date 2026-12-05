@@ -2,6 +2,10 @@ import { pool } from '../config/db.js';
 import { AppError, asyncHandler } from '../utils/errors.js';
 import { generateNextSequenceCode } from '../utils/idGenerator.js';
 import { sendNotification } from '../utils/notificationService.js';
+import {
+  ensurePatientNotAdmitted,
+  getActivePatientAdmission,
+} from '../utils/admissionHelpers.js';
 
 async function resolvePatientIdForUser(req) {
   if (req.user.patientId) return req.user.patientId;
@@ -51,9 +55,12 @@ export const getPatientOverview = asyncHandler(async (req, res) => {
     [patientId]
   );
 
+  const activeAdmission = await getActivePatientAdmission(pool, patientId);
+
   res.json({
     success: true,
     patient,
+    activeAdmission,
     upcomingAppointments,
     latestVitals: latestVitals || null,
     stats: {
@@ -84,7 +91,9 @@ export const listMyAppointments = asyncHandler(async (req, res) => {
     [patientId]
   );
 
-  res.json({ success: true, appointments });
+  const activeAdmission = await getActivePatientAdmission(pool, patientId);
+
+  res.json({ success: true, appointments, activeAdmission });
 });
 
 export const bookMyAppointment = asyncHandler(async (req, res) => {
@@ -105,6 +114,8 @@ export const bookMyAppointment = asyncHandler(async (req, res) => {
       [patientId]
     );
     patientInfo = patient;
+
+    await ensurePatientNotAdmitted(connection, patientId, { selfService: true });
 
     const [[doctor]] = await connection.query(
       `SELECT u.id, u.full_name AS fullName, u.phone FROM users u
