@@ -127,8 +127,8 @@ export const ROLE_META = {
     ],
     nav: [
       { label: 'Laboratory Overview', path: '/lab', icon: FlaskConical, active: true },
-      { label: 'Lab Orders Queue', path: '/lab/orders', icon: ClipboardList, branch: 'Branch 7' },
-      { label: 'Test Catalog', path: '/lab/catalog', icon: FileText, branch: 'Branch 7' },
+      { label: 'Lab Orders Queue', path: '/lab/orders', icon: ClipboardList, active: true },
+      { label: 'Test Catalog', path: '/lab/catalog', icon: FileText, active: true },
     ],
   },
   BILLING: {

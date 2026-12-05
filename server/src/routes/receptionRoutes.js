@@ -68,7 +68,7 @@ router.get(
 
 router.get(
   '/patients',
-  authorizeRoles('RECEPTIONIST', 'ADMIN', 'DOCTOR', 'NURSE'),
+  authorizeRoles('RECEPTIONIST', 'ADMIN', 'DOCTOR', 'NURSE', 'LAB_TECH', 'PHARMACIST', 'BILLING'),
   listPatients
 );
 router.get(

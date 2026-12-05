@@ -21,6 +21,9 @@ import DoctorPrescriptionsPage from './pages/doctor/DoctorPrescriptionsPage.jsx'
 import WardBedBoardPage from './pages/ipd/WardBedBoardPage.jsx';
 import NurseVitalsPage from './pages/ipd/NurseVitalsPage.jsx';
 import NurseCareLogPage from './pages/ipd/NurseCareLogPage.jsx';
+import LabOverviewPage from './pages/lab/LabOverviewPage.jsx';
+import LabOrdersPage from './pages/lab/LabOrdersPage.jsx';
+import LabCatalogPage from './pages/lab/LabCatalogPage.jsx';
 import { ROLE_HOME_ROUTES } from './config/roleConfig.js';
 
 function RootRedirect() {
@@ -136,8 +139,9 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<RoleDashboardOverview sectionTitle="Diagnostics Laboratory" />} />
-            <Route path="*" element={<RoleDashboardOverview sectionTitle="Laboratory Module (Coming in Branch 7)" />} />
+            <Route index element={<LabOverviewPage />} />
+            <Route path="orders" element={<LabOrdersPage />} />
+            <Route path="catalog" element={<LabCatalogPage />} />
           </Route>
 
           {/* Billing Officer Workspace */}
