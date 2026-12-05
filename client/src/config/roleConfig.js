@@ -42,10 +42,10 @@ export const ROLE_META = {
     ],
     nav: [
       { label: 'Overview', path: '/admin', icon: LayoutDashboard, active: true },
-      { label: 'Staff & Users', path: '/admin/staff', icon: Users, branch: 'Branch 3' },
-      { label: 'Departments & Schedules', path: '/admin/departments', icon: Building2, branch: 'Branch 3' },
-      { label: 'Wards & Beds Setup', path: '/admin/wards', icon: BedDouble, branch: 'Branch 3' },
-      { label: 'Audit Logs', path: '/admin/audit-logs', icon: ShieldCheck, branch: 'Branch 3' },
+      { label: 'Staff & Users', path: '/admin/staff', icon: Users, active: true },
+      { label: 'Departments & Schedules', path: '/admin/departments', icon: Building2, active: true },
+      { label: 'Wards & Beds Setup', path: '/admin/wards', icon: BedDouble, active: true },
+      { label: 'Audit Logs', path: '/admin/audit-logs', icon: ShieldCheck, active: true },
     ],
   },
   DOCTOR: {
