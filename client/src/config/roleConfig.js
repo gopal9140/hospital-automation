@@ -94,8 +94,8 @@ export const ROLE_META = {
     ],
     nav: [
       { label: 'Front Desk Overview', path: '/reception', icon: LayoutDashboard, active: true },
-      { label: 'Patients & UHID', path: '/reception/patients', icon: UserPlus, branch: 'Branch 4' },
-      { label: 'Appointments & Queue', path: '/reception/appointments', icon: CalendarClock, branch: 'Branch 4' },
+      { label: 'Patients & UHID', path: '/reception/patients', icon: UserPlus, active: true },
+      { label: 'Appointments & Queue', path: '/reception/appointments', icon: CalendarClock, active: true },
       { label: 'Ward Admissions', path: '/reception/admissions', icon: BedDouble, branch: 'Branch 6' },
     ],
   },

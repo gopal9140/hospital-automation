@@ -5,6 +5,7 @@ import { env } from '../config/env.js';
 import { AppError, asyncHandler } from '../utils/errors.js';
 import { logAudit } from '../utils/audit.js';
 import { generateNextSequenceCode } from '../utils/idGenerator.js';
+import { sendNotification } from '../utils/notificationService.js';
 
 function signToken(userId, roleCode) {
   return jwt.sign({ sub: userId, role: roleCode }, env.jwtSecret, {
@@ -167,6 +168,16 @@ export const registerPatient = asyncHandler(async (req, res) => {
     entityId: uhid,
     details: { email: normalizedEmail },
     ipAddress: req.ip,
+  });
+
+  await sendNotification({
+    recipientUserId: newUserId,
+    recipientRole: 'PATIENT',
+    recipientPhone: phone.trim(),
+    recipientName: fullName.trim(),
+    eventType: 'PATIENT_REGISTERED',
+    title: 'Welcome to MedCore HMS',
+    message: `Hello ${fullName.trim()}, your patient registration is complete. Your UHID is ${uhid}. You can now book appointments and view prescriptions & lab reports in your portal.`,
   });
 
   res.status(201).json({

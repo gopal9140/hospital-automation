@@ -5,7 +5,9 @@ import {
   createDepartment,
   createUser,
   createWard,
+  deleteBed,
   deleteDoctorSchedule,
+  deleteWard,
   getAdminOverview,
   listAuditLogs,
   listDepartments,
@@ -144,8 +146,10 @@ router.delete('/schedules/:id', deleteDoctorSchedule);
 router.get('/wards', listWardsWithBeds);
 router.post('/wards', validateBody(wardSchema), createWard);
 router.patch('/wards/:id', validateBody(updateWardSchema), updateWard);
+router.delete('/wards/:id', deleteWard);
 router.post('/wards/:wardId/beds', validateBody(bedSchema), addBed);
 router.patch('/beds/:bedId', validateBody(bedStatusSchema), updateBedStatus);
+router.delete('/beds/:bedId', deleteBed);
 
 router.get('/audit-logs', listAuditLogs);
 

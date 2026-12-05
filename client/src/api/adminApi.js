@@ -63,12 +63,20 @@ export const adminApi = {
     const { data } = await http.patch(`/admin/wards/${id}`, payload);
     return data;
   },
+  async deleteWard(id) {
+    const { data } = await http.delete(`/admin/wards/${id}`);
+    return data;
+  },
   async addBed(wardId, bedNumber) {
     const { data } = await http.post(`/admin/wards/${wardId}/beds`, { bedNumber });
     return data;
   },
   async updateBedStatus(bedId, status) {
     const { data } = await http.patch(`/admin/beds/${bedId}`, { status });
+    return data;
+  },
+  async deleteBed(bedId) {
+    const { data } = await http.delete(`/admin/beds/${bedId}`);
     return data;
   },
   async getAuditLogs(params = {}) {
