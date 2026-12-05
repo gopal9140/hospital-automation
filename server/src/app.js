@@ -10,6 +10,7 @@ import authRoutes from './routes/authRoutes.js';
 import adminRoutes from './routes/adminRoutes.js';
 import receptionRoutes from './routes/receptionRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
+import doctorRoutes from './routes/doctorRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -44,6 +45,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/reception', receptionRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/doctor', doctorRoutes);
 
 app.use((req, res) => {
   res.status(404).json({
