@@ -26,8 +26,12 @@ const BED_STYLES = {
 
 export default function WardBedBoardPage({ title = 'Ward & Bed Occupancy Board' }) {
   const { user } = useAuth();
-  const canViewCareLog = user?.role === 'NURSE' || user?.role === 'DOCTOR' || user?.role === 'ADMIN';
-  const canTransferOrClean = user?.role !== 'DOCTOR';
+  const isDoctor = user?.role === 'DOCTOR';
+  const canViewCareLog = user?.role === 'NURSE' || isDoctor || user?.role === 'ADMIN';
+  const canCleanBed = !isDoctor;
+  const careLogBasePath = isDoctor ? '/doctor/admissions' : '/nurse/admissions';
+  const vitalsPath = isDoctor ? '/doctor/vitals' : '/nurse/vitals';
+  const [onlyMyPatients, setOnlyMyPatients] = useState(false);
 
   const [data, setData] = useState(null);
   const [patients, setPatients] = useState([]);
@@ -158,9 +162,22 @@ export default function WardBedBoardPage({ title = 'Ward & Bed Occupancy Board' 
         subtitle="Manage inpatient admissions, live bed status, transfers, and discharges."
         actions={
           <>
+            {isDoctor && (
+              <button
+                type="button"
+                onClick={() => setOnlyMyPatients((prev) => !prev)}
+                className={`px-3.5 py-2 rounded-xl border text-xs font-semibold cursor-pointer ${
+                  onlyMyPatients
+                    ? 'bg-slate-900 text-white border-slate-900'
+                    : 'bg-white text-slate-700 border-slate-300'
+                }`}
+              >
+                {onlyMyPatients ? 'Showing: My Admitted Patients' : 'Showing: All Wards'}
+              </button>
+            )}
             {canViewCareLog && (
               <Link
-                to="/nurse/vitals"
+                to={vitalsPath}
                 className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold"
               >
                 <Activity className="w-4 h-4" />
@@ -241,7 +258,20 @@ export default function WardBedBoardPage({ title = 'Ward & Bed Occupancy Board' 
             </div>
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-              {ward.beds.map((bed) => (
+              {ward.beds
+                .filter((bed) => {
+                  if (!isDoctor || !onlyMyPatients) return true;
+                  return (
+                    bed.status === 'OCCUPIED' &&
+                    (bed.doctorUserId === user?.id || bed.admittedByUserId === user?.id)
+                  );
+                })
+                .map((bed) => {
+                  const isMyPatient =
+                    bed.doctorUserId === user?.id || bed.admittedByUserId === user?.id;
+                  const canOpenThisCareLog =
+                    canViewCareLog && (!isDoctor || isMyPatient);
+                  return (
                 <div
                   key={bed.id}
                   className={`p-4 rounded-xl border flex flex-col justify-between gap-3 ${
@@ -265,18 +295,25 @@ export default function WardBedBoardPage({ title = 'Ward & Bed Occupancy Board' 
                         <div className="font-mono text-[11px] opacity-80">
                           {bed.uhid} • {bed.admissionCode}
                         </div>
-                        <div className="text-[11px] mt-0.5">Dr: {bed.doctorName}</div>
+                        <div className="text-[11px] mt-0.5">
+                          Dr: {bed.doctorName}{' '}
+                          {isDoctor && isMyPatient && (
+                            <span className="ml-1 px-1.5 py-0.5 rounded bg-teal-600 text-white text-[10px] font-semibold">
+                              Your Patient
+                            </span>
+                          )}
+                        </div>
                       </div>
                       <div className="flex flex-wrap gap-1.5 pt-1">
-                        {canViewCareLog && (
+                        {canOpenThisCareLog && (
                           <Link
-                            to={`/nurse/admissions/${bed.admissionId}`}
+                            to={`${careLogBasePath}/${bed.admissionId}`}
                             className="px-2.5 py-1 rounded-lg bg-white text-slate-800 border border-slate-300 font-semibold text-[11px] hover:bg-slate-50"
                           >
                             Care Log
                           </Link>
                         )}
-                        {canTransferOrClean && (
+                        {(!isDoctor || isMyPatient) && (
                           <button
                             type="button"
                             onClick={() => {
@@ -289,20 +326,22 @@ export default function WardBedBoardPage({ title = 'Ward & Bed Occupancy Board' 
                             Transfer
                           </button>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDischargeTarget(bed);
-                            setDischargeSummary('');
-                          }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white font-semibold text-[11px] hover:bg-rose-700 cursor-pointer"
-                        >
-                          <LogOut className="w-3 h-3" />
-                          Discharge
-                        </button>
+                        {(!isDoctor || isMyPatient) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDischargeTarget(bed);
+                              setDischargeSummary('');
+                            }}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-rose-600 text-white font-semibold text-[11px] hover:bg-rose-700 cursor-pointer"
+                          >
+                            <LogOut className="w-3 h-3" />
+                            Discharge
+                          </button>
+                        )}
                       </div>
                     </div>
-                  ) : bed.status === 'CLEANING' && canTransferOrClean ? (
+                  ) : bed.status === 'CLEANING' && canCleanBed ? (
                     <button
                       type="button"
                       onClick={() => handleMarkAvailable(bed.id)}
@@ -316,7 +355,8 @@ export default function WardBedBoardPage({ title = 'Ward & Bed Occupancy Board' 
                     </div>
                   )}
                 </div>
-              ))}
+                  );
+                })}
             </div>
           </div>
         ))}

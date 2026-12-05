@@ -27,6 +27,12 @@ import LabCatalogPage from './pages/lab/LabCatalogPage.jsx';
 import PharmacyOverviewPage from './pages/pharmacy/PharmacyOverviewPage.jsx';
 import PharmacyPrescriptionsPage from './pages/pharmacy/PharmacyPrescriptionsPage.jsx';
 import PharmacyInventoryPage from './pages/pharmacy/PharmacyInventoryPage.jsx';
+import BillingOverviewPage from './pages/billing/BillingOverviewPage.jsx';
+import BillingInvoicesPage from './pages/billing/BillingInvoicesPage.jsx';
+import PatientOverviewPage from './pages/patient/PatientOverviewPage.jsx';
+import PatientAppointmentsPage from './pages/patient/PatientAppointmentsPage.jsx';
+import PatientRecordsPage from './pages/patient/PatientRecordsPage.jsx';
+import PatientBillsPage from './pages/patient/PatientBillsPage.jsx';
 import { ROLE_HOME_ROUTES } from './config/roleConfig.js';
 
 function RootRedirect() {
@@ -87,6 +93,8 @@ export default function App() {
             <Route path="consultations/:appointmentId" element={<DoctorConsultationPage />} />
             <Route path="prescriptions" element={<DoctorPrescriptionsPage />} />
             <Route path="ipd" element={<WardBedBoardPage title="IPD Rounds & Inpatients" />} />
+            <Route path="admissions/:admissionId" element={<NurseCareLogPage />} />
+            <Route path="vitals" element={<NurseVitalsPage />} />
           </Route>
 
           {/* Nurse Workspace */}
@@ -157,8 +165,8 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<RoleDashboardOverview sectionTitle="Billing & Accounts" />} />
-            <Route path="*" element={<RoleDashboardOverview sectionTitle="Billing Module (Coming in Branch 9)" />} />
+            <Route index element={<BillingOverviewPage />} />
+            <Route path="invoices" element={<BillingInvoicesPage />} />
           </Route>
 
           {/* Patient Portal */}
@@ -170,8 +178,10 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<RoleDashboardOverview sectionTitle="Patient Health Portal" />} />
-            <Route path="*" element={<RoleDashboardOverview sectionTitle="Patient Portal Module (Coming in Branch 9)" />} />
+            <Route index element={<PatientOverviewPage />} />
+            <Route path="appointments" element={<PatientAppointmentsPage />} />
+            <Route path="records" element={<PatientRecordsPage />} />
+            <Route path="bills" element={<PatientBillsPage />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

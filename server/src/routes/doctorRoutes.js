@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import {
+  callNextPatient,
   getDoctorCatalogs,
   getDoctorOverview,
   getPatientEmr,
@@ -53,6 +54,7 @@ const consultationSchema = z.object({
 });
 
 router.get('/overview', getDoctorOverview);
+router.post('/queue/call-next', callNextPatient);
 router.get('/catalogs', getDoctorCatalogs);
 router.get('/patients/:patientId/emr', getPatientEmr);
 router.patch('/appointments/:appointmentId/start', startConsultation);

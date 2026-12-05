@@ -93,6 +93,34 @@ export const getDoctorCatalogs = asyncHandler(async (_req, res) => {
   res.json({ success: true, medicines, labTests });
 });
 
+async function notifyNextWaitingPatient(doctorUserId, doctorName) {
+  const [[nextWaiting]] = await pool.query(
+    `SELECT
+       a.id, a.token_number AS tokenNumber,
+       p.user_id AS patientUserId, p.full_name AS patientName, p.phone AS patientPhone
+     FROM appointments a
+     INNER JOIN patients p ON p.id = a.patient_id
+     WHERE a.doctor_user_id = ?
+       AND a.appointment_date = CURDATE()
+       AND a.status = 'CHECKED_IN'
+     ORDER BY COALESCE(a.token_number, 9999) ASC, a.appointment_time ASC
+     LIMIT 1`,
+    [doctorUserId]
+  );
+
+  if (nextWaiting) {
+    await sendNotification({
+      recipientUserId: nextWaiting.patientUserId,
+      recipientRole: 'PATIENT',
+      recipientPhone: nextWaiting.patientPhone,
+      recipientName: nextWaiting.patientName,
+      eventType: 'QUEUE_UP_NEXT',
+      title: `Get Ready — You Are Next!${nextWaiting.tokenNumber ? ` (Token #${nextWaiting.tokenNumber})` : ''}`,
+      message: `Hello ${nextWaiting.patientName}, you are next in line for ${doctorName}. Please proceed near the consultation cabin.`,
+    });
+  }
+}
+
 export const startConsultation = asyncHandler(async (req, res) => {
   const apptId = Number(req.params.appointmentId);
 
@@ -125,12 +153,99 @@ export const startConsultation = asyncHandler(async (req, res) => {
       recipientPhone: appt.patientPhone,
       recipientName: appt.patientName,
       eventType: 'CONSULTATION_STARTED',
-      title: `Your Turn Now${appt.tokenNumber ? ` — Token #${appt.tokenNumber}` : ''}`,
-      message: `Hello ${appt.patientName}, ${appt.doctorName} is ready to see you now. Please proceed to the consultation room.`,
+      title: `Your Turn Now — Enter Cabin${appt.tokenNumber ? ` (Token #${appt.tokenNumber})` : ''}`,
+      message: `Hello ${appt.patientName}, ${appt.doctorName} is calling you into the cabin now. Please enter the consultation room.`,
     });
+
+    await notifyNextWaitingPatient(appt.doctorUserId, appt.doctorName);
   }
 
   res.json({ success: true, message: 'Consultation started.' });
+});
+
+export const callNextPatient = asyncHandler(async (req, res) => {
+  const doctorId = req.user.id;
+  const completeCurrent = Boolean(req.body?.completeCurrent);
+
+  const connection = await pool.getConnection();
+  let nextAppt;
+  let doctorName = req.user.fullName;
+
+  try {
+    await connection.beginTransaction();
+
+    const [[currentInCabin]] = await connection.query(
+      `SELECT id, token_number AS tokenNumber
+       FROM appointments
+       WHERE doctor_user_id = ? AND appointment_date = CURDATE() AND status = 'IN_CONSULTATION'
+       LIMIT 1 FOR UPDATE`,
+      [doctorId]
+    );
+
+    if (currentInCabin) {
+      if (!completeCurrent) {
+        throw new AppError(
+          `Token #${currentInCabin.tokenNumber || ''} is currently inside your cabin. Finish their consultation first or confirm to close & call next.`,
+          409
+        );
+      }
+      await connection.query("UPDATE appointments SET status = 'COMPLETED' WHERE id = ?", [
+        currentInCabin.id,
+      ]);
+    }
+
+    const [[nextRow]] = await connection.query(
+      `SELECT
+         a.id, a.appointment_code AS appointmentCode, a.token_number AS tokenNumber,
+         p.id AS patientId, p.user_id AS patientUserId, p.full_name AS patientName,
+         p.phone AS patientPhone, p.uhid,
+         u.full_name AS doctorName
+       FROM appointments a
+       INNER JOIN patients p ON p.id = a.patient_id
+       INNER JOIN users u ON u.id = a.doctor_user_id
+       WHERE a.doctor_user_id = ?
+         AND a.appointment_date = CURDATE()
+         AND a.status = 'CHECKED_IN'
+       ORDER BY COALESCE(a.token_number, 9999) ASC, a.appointment_time ASC
+       LIMIT 1 FOR UPDATE`,
+      [doctorId]
+    );
+
+    if (!nextRow) {
+      throw new AppError('No checked-in patients are currently waiting in your queue.', 404);
+    }
+
+    await connection.query("UPDATE appointments SET status = 'IN_CONSULTATION' WHERE id = ?", [
+      nextRow.id,
+    ]);
+
+    nextAppt = nextRow;
+    doctorName = nextRow.doctorName;
+    await connection.commit();
+  } catch (err) {
+    await connection.rollback();
+    throw err;
+  } finally {
+    connection.release();
+  }
+
+  await sendNotification({
+    recipientUserId: nextAppt.patientUserId,
+    recipientRole: 'PATIENT',
+    recipientPhone: nextAppt.patientPhone,
+    recipientName: nextAppt.patientName,
+    eventType: 'CABIN_CALLED',
+    title: `Your Turn Now — Enter Cabin${nextAppt.tokenNumber ? ` (Token #${nextAppt.tokenNumber})` : ''}`,
+    message: `Hello ${nextAppt.patientName} (${nextAppt.uhid}), ${doctorName} has invited you into the cabin now.`,
+  });
+
+  await notifyNextWaitingPatient(doctorId, doctorName);
+
+  res.json({
+    success: true,
+    appointment: nextAppt,
+    message: `Called ${nextAppt.patientName}${nextAppt.tokenNumber ? ` (Token #${nextAppt.tokenNumber})` : ''} into your cabin.`,
+  });
 });
 
 export const getPatientEmr = asyncHandler(async (req, res) => {

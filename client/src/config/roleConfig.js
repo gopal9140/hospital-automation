@@ -143,7 +143,7 @@ export const ROLE_META = {
     ],
     nav: [
       { label: 'Billing Overview', path: '/billing', icon: CreditCard, active: true },
-      { label: 'Invoices & Receipts', path: '/billing/invoices', icon: Receipt, branch: 'Branch 9' },
+      { label: 'Invoices & Receipts', path: '/billing/invoices', icon: Receipt, active: true },
     ],
   },
   PATIENT: {
@@ -158,9 +158,9 @@ export const ROLE_META = {
     ],
     nav: [
       { label: 'My Health Home', path: '/patient', icon: LayoutDashboard, active: true },
-      { label: 'My Appointments', path: '/patient/appointments', icon: CalendarClock, branch: 'Branch 9' },
-      { label: 'Prescriptions & Labs', path: '/patient/records', icon: FileText, branch: 'Branch 9' },
-      { label: 'My Bills', path: '/patient/bills', icon: Receipt, branch: 'Branch 9' },
+      { label: 'My Appointments', path: '/patient/appointments', icon: CalendarClock, active: true },
+      { label: 'Prescriptions & Labs', path: '/patient/records', icon: FileText, active: true },
+      { label: 'My Bills', path: '/patient/bills', icon: Receipt, active: true },
     ],
   },
 };

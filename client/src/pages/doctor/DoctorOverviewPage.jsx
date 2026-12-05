@@ -2,12 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Activity,
+  BellRing,
   CheckCircle2,
   ClipboardList,
   Clock,
   FileText,
   Play,
   Stethoscope,
+  UserCheck,
 } from 'lucide-react';
 import { doctorApi } from '../../api/doctorApi.js';
 import PageHeader from '../../components/PageHeader.jsx';
@@ -24,6 +26,8 @@ export default function DoctorOverviewPage() {
   const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [callingNext, setCallingNext] = useState(false);
+  const [queueMsg, setQueueMsg] = useState('');
 
   const loadOverview = useCallback(async () => {
     setLoading(true);
@@ -48,12 +52,29 @@ export default function DoctorOverviewPage() {
     }
   };
 
+  const handleCallNext = async (completeCurrent = false) => {
+    setCallingNext(true);
+    setQueueMsg('');
+    try {
+      const res = await doctorApi.callNextPatient(completeCurrent);
+      setQueueMsg(res.message);
+      window.dispatchEvent(new CustomEvent('hms:notifications-updated'));
+      await loadOverview();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not call next patient.');
+    } finally {
+      setCallingNext(false);
+    }
+  };
+
   if (loading) {
     return <div className="p-8 text-center text-sm text-slate-500">Loading OPD queue...</div>;
   }
 
   const kpis = data?.kpis || {};
   const queue = data?.queue || [];
+  const currentInCabin = queue.find((q) => q.status === 'IN_CONSULTATION') || null;
+  const nextWaiting = queue.find((q) => q.status === 'CHECKED_IN') || null;
 
   return (
     <div className="space-y-6">
@@ -70,6 +91,75 @@ export default function DoctorOverviewPage() {
           </Link>
         }
       />
+
+      {/* Doctor Cabin Queue Control */}
+      <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-teal-900 rounded-2xl p-6 text-white flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 shadow-sm">
+        <div className="space-y-1.5">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-300">
+            <BellRing className="w-4 h-4" />
+            Cabin Queue Control
+          </div>
+          {currentInCabin ? (
+            <div>
+              <div className="text-lg font-bold">
+                Currently in Cabin:{' '}
+                {currentInCabin.tokenNumber ? `Token #${currentInCabin.tokenNumber} — ` : ''}
+                {currentInCabin.patientName}
+              </div>
+              <div className="text-xs text-slate-300">
+                {currentInCabin.uhid} • {currentInCabin.reason || 'OPD Consultation'}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div className="text-lg font-bold">Cabin is Ready for Next Patient</div>
+              <div className="text-xs text-slate-300">
+                {nextWaiting
+                  ? `Up next: ${nextWaiting.tokenNumber ? `Token #${nextWaiting.tokenNumber} — ` : ''}${nextWaiting.patientName}`
+                  : 'No checked-in patients waiting right now.'}
+              </div>
+            </div>
+          )}
+          {queueMsg && <div className="text-xs text-emerald-300 font-medium pt-1">{queueMsg}</div>}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {currentInCabin && (
+            <Link
+              to={`/doctor/consultations/${currentInCabin.id}`}
+              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-xs font-semibold"
+            >
+              Open Active Consult
+            </Link>
+          )}
+          {nextWaiting && !currentInCabin && (
+            <button
+              type="button"
+              disabled={callingNext}
+              onClick={() => handleCallNext(false)}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-sm font-bold cursor-pointer"
+            >
+              <UserCheck className="w-4 h-4" />
+              {callingNext
+                ? 'Calling...'
+                : `Allow Next Patient Into Cabin (${nextWaiting.tokenNumber ? `#${nextWaiting.tokenNumber}` : nextWaiting.patientName})`}
+            </button>
+          )}
+          {nextWaiting && currentInCabin && (
+            <button
+              type="button"
+              disabled={callingNext}
+              onClick={() => handleCallNext(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-bold cursor-pointer"
+            >
+              <UserCheck className="w-4 h-4" />
+              {callingNext
+                ? 'Calling...'
+                : `Close Current & Call Next (#${nextWaiting.tokenNumber || 'Next'})`}
+            </button>
+          )}
+        </div>
+      </div>
 
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <StatCard
