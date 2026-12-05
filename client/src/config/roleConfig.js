@@ -60,8 +60,8 @@ export const ROLE_META = {
     ],
     nav: [
       { label: 'OPD Queue & Overview', path: '/doctor', icon: Stethoscope, active: true },
-      { label: 'Consultations & EMR', path: '/doctor/consultations', icon: ClipboardList, branch: 'Branch 5' },
-      { label: 'E-Prescriptions', path: '/doctor/prescriptions', icon: FileText, branch: 'Branch 5' },
+      { label: 'Consultations & EMR', path: '/doctor/consultations', icon: ClipboardList, active: true },
+      { label: 'E-Prescriptions', path: '/doctor/prescriptions', icon: FileText, active: true },
       { label: 'IPD Rounds', path: '/doctor/ipd', icon: BedDouble, branch: 'Branch 6' },
     ],
   },

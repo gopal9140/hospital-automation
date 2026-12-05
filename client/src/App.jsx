@@ -15,6 +15,9 @@ import AdminAuditLogsPage from './pages/admin/AdminAuditLogsPage.jsx';
 import ReceptionOverviewPage from './pages/reception/ReceptionOverviewPage.jsx';
 import ReceptionPatientsPage from './pages/reception/ReceptionPatientsPage.jsx';
 import ReceptionAppointmentsPage from './pages/reception/ReceptionAppointmentsPage.jsx';
+import DoctorOverviewPage from './pages/doctor/DoctorOverviewPage.jsx';
+import DoctorConsultationPage from './pages/doctor/DoctorConsultationPage.jsx';
+import DoctorPrescriptionsPage from './pages/doctor/DoctorPrescriptionsPage.jsx';
 import { ROLE_HOME_ROUTES } from './config/roleConfig.js';
 
 function RootRedirect() {
@@ -70,8 +73,11 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<RoleDashboardOverview sectionTitle="Doctor Clinical Desk" />} />
-            <Route path="*" element={<RoleDashboardOverview sectionTitle="Doctor Module (Coming in Branch 5)" />} />
+            <Route index element={<DoctorOverviewPage />} />
+            <Route path="consultations" element={<DoctorConsultationPage />} />
+            <Route path="consultations/:appointmentId" element={<DoctorConsultationPage />} />
+            <Route path="prescriptions" element={<DoctorPrescriptionsPage />} />
+            <Route path="*" element={<RoleDashboardOverview sectionTitle="IPD Rounds (Coming in Branch 6)" />} />
           </Route>
 
           {/* Nurse Workspace */}
