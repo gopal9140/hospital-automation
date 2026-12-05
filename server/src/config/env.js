@@ -15,4 +15,10 @@ export const env = {
   },
   jwtSecret: process.env.JWT_SECRET || 'hms_dev_secret_key_change_in_prod_2026',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  whatsapp: {
+    apiVersion: process.env.WHATSAPP_API_VERSION || 'v21.0',
+    phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || '',
+    accessToken: process.env.WHATSAPP_ACCESS_TOKEN || '',
+    defaultCountryCode: process.env.WHATSAPP_DEFAULT_COUNTRY_CODE || '91',
+  },
 };

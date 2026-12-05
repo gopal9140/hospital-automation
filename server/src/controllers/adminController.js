@@ -679,6 +679,87 @@ export const updateBedStatus = asyncHandler(async (req, res) => {
   res.json({ success: true, message: 'Bed status updated.' });
 });
 
+export const deleteBed = asyncHandler(async (req, res) => {
+  const bedId = Number(req.params.bedId);
+
+  const [[bed]] = await pool.query(
+    'SELECT id, ward_id AS wardId, bed_number AS bedNumber, status FROM beds WHERE id = ? LIMIT 1',
+    [bedId]
+  );
+  if (!bed) throw new AppError('Bed not found.', 404);
+  if (bed.status === 'OCCUPIED') {
+    throw new AppError('Cannot delete an occupied bed. Discharge the patient first.', 400);
+  }
+
+  const [[admCount]] = await pool.query(
+    'SELECT COUNT(*) AS cnt FROM admissions WHERE bed_id = ?',
+    [bedId]
+  );
+  if (Number(admCount.cnt) > 0) {
+    throw new AppError(
+      'This bed has historical admission records and cannot be deleted. Set its status to MAINTENANCE instead.',
+      400
+    );
+  }
+
+  await pool.query('DELETE FROM beds WHERE id = ?', [bedId]);
+
+  await logAudit({
+    userId: req.user.id,
+    action: 'BED_DELETED',
+    entityType: 'BED',
+    entityId: bedId,
+    details: { wardId: bed.wardId, bedNumber: bed.bedNumber },
+    ipAddress: req.ip,
+  });
+
+  res.json({ success: true, message: `Bed ${bed.bedNumber} removed.` });
+});
+
+export const deleteWard = asyncHandler(async (req, res) => {
+  const wardId = Number(req.params.id);
+
+  const [[ward]] = await pool.query('SELECT id, code, name FROM wards WHERE id = ? LIMIT 1', [
+    wardId,
+  ]);
+  if (!ward) throw new AppError('Ward not found.', 404);
+
+  const [[occupiedCount]] = await pool.query(
+    "SELECT COUNT(*) AS cnt FROM beds WHERE ward_id = ? AND status = 'OCCUPIED'",
+    [wardId]
+  );
+  if (Number(occupiedCount.cnt) > 0) {
+    throw new AppError('Cannot delete a ward that has occupied beds.', 400);
+  }
+
+  const [[admCount]] = await pool.query(
+    `SELECT COUNT(*) AS cnt
+     FROM admissions a
+     INNER JOIN beds b ON b.id = a.bed_id
+     WHERE b.ward_id = ?`,
+    [wardId]
+  );
+  if (Number(admCount.cnt) > 0) {
+    throw new AppError(
+      'Cannot delete a ward with historical patient admission records. Mark it inactive instead.',
+      400
+    );
+  }
+
+  await pool.query('DELETE FROM wards WHERE id = ?', [wardId]);
+
+  await logAudit({
+    userId: req.user.id,
+    action: 'WARD_DELETED',
+    entityType: 'WARD',
+    entityId: wardId,
+    details: { code: ward.code, name: ward.name },
+    ipAddress: req.ip,
+  });
+
+  res.json({ success: true, message: `Ward "${ward.name}" deleted.` });
+});
+
 export const listAuditLogs = asyncHandler(async (req, res) => {
   const { action, limit = 50 } = req.query;
   const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 200);

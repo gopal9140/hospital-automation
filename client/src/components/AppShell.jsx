@@ -1,16 +1,40 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, UserCog, X } from 'lucide-react';
+import { Bell, LogOut, Menu, MessageSquare, UserCog, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { ROLE_HOME_ROUTES, ROLE_META } from '../config/roleConfig.js';
+import { notificationApi } from '../api/notificationApi.js';
 
 export default function AppShell() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [waLive, setWaLive] = useState(false);
 
   const meta = ROLE_META[user?.role] || ROLE_META.PATIENT;
   const homeRoute = ROLE_HOME_ROUTES[user?.role] || '/';
+
+  const fetchNotifSummary = useCallback(async () => {
+    try {
+      const res = await notificationApi.getNotifications({ scope: 'mine', unreadOnly: 'true' });
+      setUnreadCount(res.unreadCount || 0);
+      setWaLive(Boolean(res.whatsappLiveEnabled));
+    } catch {
+      // Ignore transient polling failures
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchNotifSummary();
+    const interval = setInterval(fetchNotifSummary, 20000);
+    const onUpdated = () => fetchNotifSummary();
+    window.addEventListener('hms:notifications-updated', onUpdated);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('hms:notifications-updated', onUpdated);
+    };
+  }, [fetchNotifSummary]);
 
   const handleLogout = async () => {
     await logout();
@@ -79,7 +103,28 @@ export default function AppShell() {
           );
         })}
 
-        <div className="pt-4 mt-4 border-t border-slate-200">
+        <div className="pt-4 mt-4 border-t border-slate-200 space-y-1">
+          <NavLink
+            to="/notifications"
+            onClick={() => setSidebarOpen(false)}
+            className={({ isActive }) =>
+              `flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition ${
+                isActive
+                  ? 'bg-teal-50 text-teal-700 border border-teal-200/80'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`
+            }
+          >
+            <span className="flex items-center gap-3">
+              <MessageSquare className="w-4 h-4 shrink-0" />
+              <span>Messages &amp; WhatsApp</span>
+            </span>
+            {unreadCount > 0 && (
+              <span className="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold">
+                {unreadCount}
+              </span>
+            )}
+          </NavLink>
           <NavLink
             to="/profile"
             onClick={() => setSidebarOpen(false)}
@@ -161,7 +206,33 @@ export default function AppShell() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <Link
+              to="/notifications"
+              className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border ${
+                waLive
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-teal-50 text-teal-700 border-teal-200'
+              }`}
+              title="WhatsApp Notification Mode"
+            >
+              <MessageSquare className="w-3 h-3" />
+              {waLive ? 'WA Live' : 'WA Sandbox'}
+            </Link>
+
+            <Link
+              to="/notifications"
+              className="relative p-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+              title="View Portal & WhatsApp Messages"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">
+                  {unreadCount}
+                </span>
+              )}
+            </Link>
+
             <Link
               to="/profile"
               className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-700 transition"

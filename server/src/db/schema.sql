@@ -393,4 +393,31 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   INDEX idx_audit_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS system_settings (
+  setting_key VARCHAR(80) PRIMARY KEY,
+  setting_value TEXT NULL,
+  updated_by_user_id INT NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_settings_user FOREIGN KEY (updated_by_user_id) REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  recipient_user_id INT NULL,
+  recipient_role VARCHAR(32) NULL,
+  recipient_phone VARCHAR(30) NULL,
+  recipient_name VARCHAR(120) NULL,
+  event_type VARCHAR(60) NOT NULL,
+  title VARCHAR(160) NOT NULL,
+  message TEXT NOT NULL,
+  channel ENUM('PORTAL', 'WHATSAPP_SANDBOX', 'WHATSAPP_LIVE') NOT NULL DEFAULT 'WHATSAPP_SANDBOX',
+  delivery_status ENUM('DELIVERED_TO_PORTAL', 'SENT_LIVE', 'FAILED') NOT NULL DEFAULT 'DELIVERED_TO_PORTAL',
+  provider_response JSON NULL,
+  is_read TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_notif_user FOREIGN KEY (recipient_user_id) REFERENCES users(id) ON DELETE CASCADE,
+  INDEX idx_notif_user_read (recipient_user_id, is_read, created_at),
+  INDEX idx_notif_role_created (recipient_role, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;

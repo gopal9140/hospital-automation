@@ -6,11 +6,15 @@ import LoginPage from './pages/LoginPage.jsx';
 import RegisterPatientPage from './pages/RegisterPatientPage.jsx';
 import RoleDashboardOverview from './pages/RoleDashboardOverview.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
+import NotificationsPage from './pages/NotificationsPage.jsx';
 import AdminOverviewPage from './pages/admin/AdminOverviewPage.jsx';
 import AdminStaffPage from './pages/admin/AdminStaffPage.jsx';
 import AdminDepartmentsPage from './pages/admin/AdminDepartmentsPage.jsx';
 import AdminWardsPage from './pages/admin/AdminWardsPage.jsx';
 import AdminAuditLogsPage from './pages/admin/AdminAuditLogsPage.jsx';
+import ReceptionOverviewPage from './pages/reception/ReceptionOverviewPage.jsx';
+import ReceptionPatientsPage from './pages/reception/ReceptionPatientsPage.jsx';
+import ReceptionAppointmentsPage from './pages/reception/ReceptionAppointmentsPage.jsx';
 import { ROLE_HOME_ROUTES } from './config/roleConfig.js';
 
 function RootRedirect() {
@@ -29,7 +33,7 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPatientPage />} />
 
-          {/* Shared Authenticated Profile */}
+          {/* Shared Authenticated Profile & Notifications */}
           <Route
             element={
               <ProtectedRoute>
@@ -38,6 +42,7 @@ export default function App() {
             }
           >
             <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/notifications" element={<NotificationsPage />} />
           </Route>
 
           {/* Admin Workspace */}
@@ -91,8 +96,10 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<RoleDashboardOverview sectionTitle="Front Desk & Appointments" />} />
-            <Route path="*" element={<RoleDashboardOverview sectionTitle="Reception Module (Coming in Branch 4)" />} />
+            <Route index element={<ReceptionOverviewPage />} />
+            <Route path="patients" element={<ReceptionPatientsPage />} />
+            <Route path="appointments" element={<ReceptionAppointmentsPage />} />
+            <Route path="*" element={<RoleDashboardOverview sectionTitle="Ward Admissions (Coming in Branch 6)" />} />
           </Route>
 
           {/* Pharmacist Workspace */}
