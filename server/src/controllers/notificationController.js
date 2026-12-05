@@ -3,9 +3,23 @@ import { AppError, asyncHandler } from '../utils/errors.js';
 import { logAudit } from '../utils/audit.js';
 import { getWhatsAppSettings, sendNotification } from '../utils/notificationService.js';
 
+function buildRecipientScope(user) {
+  if (user.role === 'PATIENT') {
+    return {
+      clause: 'recipient_user_id = ?',
+      params: [user.id],
+    };
+  }
+  return {
+    clause: '(recipient_user_id = ? OR (recipient_user_id IS NULL AND recipient_role = ?))',
+    params: [user.id, user.role],
+  };
+}
+
 export const listMyNotifications = asyncHandler(async (req, res) => {
   const { scope = 'mine', unreadOnly } = req.query;
   const settings = await getWhatsAppSettings();
+  const recipientScope = buildRecipientScope(req.user);
 
   if (scope === 'all' && req.user.role === 'ADMIN') {
     const [notifications] = await pool.query(
@@ -23,8 +37,8 @@ export const listMyNotifications = asyncHandler(async (req, res) => {
     const [[unreadRow]] = await pool.query(
       `SELECT COUNT(*) AS unreadCount
        FROM notifications
-       WHERE is_read = 0 AND (recipient_user_id = ? OR (recipient_user_id IS NULL AND recipient_role = ?))`,
-      [req.user.id, req.user.role]
+       WHERE is_read = 0 AND ${recipientScope.clause}`,
+      recipientScope.params
     );
 
     return res.json({
@@ -44,18 +58,18 @@ export const listMyNotifications = asyncHandler(async (req, res) => {
        delivery_status AS deliveryStatus, provider_response AS providerResponse,
        is_read AS isRead, created_at AS createdAt
      FROM notifications
-     WHERE (recipient_user_id = ? OR (recipient_user_id IS NULL AND recipient_role = ?))
+     WHERE ${recipientScope.clause}
        ${unreadFilter}
      ORDER BY created_at DESC, id DESC
      LIMIT 100`,
-    [req.user.id, req.user.role]
+    recipientScope.params
   );
 
   const [[unreadRow]] = await pool.query(
     `SELECT COUNT(*) AS unreadCount
      FROM notifications
-     WHERE is_read = 0 AND (recipient_user_id = ? OR (recipient_user_id IS NULL AND recipient_role = ?))`,
-    [req.user.id, req.user.role]
+     WHERE is_read = 0 AND ${recipientScope.clause}`,
+    recipientScope.params
   );
 
   res.json({
@@ -68,11 +82,12 @@ export const listMyNotifications = asyncHandler(async (req, res) => {
 
 export const markNotificationRead = asyncHandler(async (req, res) => {
   const id = Number(req.params.id);
+  const recipientScope = buildRecipientScope(req.user);
   const [result] = await pool.query(
     `UPDATE notifications
      SET is_read = 1
-     WHERE id = ? AND (recipient_user_id = ? OR (recipient_user_id IS NULL AND recipient_role = ?))`,
-    [id, req.user.id, req.user.role]
+     WHERE id = ? AND ${recipientScope.clause}`,
+    [id, ...recipientScope.params]
   );
 
   if (result.affectedRows === 0) {
@@ -83,11 +98,12 @@ export const markNotificationRead = asyncHandler(async (req, res) => {
 });
 
 export const markAllNotificationsRead = asyncHandler(async (req, res) => {
+  const recipientScope = buildRecipientScope(req.user);
   await pool.query(
     `UPDATE notifications
      SET is_read = 1
-     WHERE is_read = 0 AND (recipient_user_id = ? OR (recipient_user_id IS NULL AND recipient_role = ?))`,
-    [req.user.id, req.user.role]
+     WHERE is_read = 0 AND ${recipientScope.clause}`,
+    recipientScope.params
   );
   res.json({ success: true, message: 'All messages marked as read.' });
 });
