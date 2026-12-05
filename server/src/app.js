@@ -14,6 +14,8 @@ import doctorRoutes from './routes/doctorRoutes.js';
 import ipdRoutes from './routes/ipdRoutes.js';
 import labRoutes from './routes/labRoutes.js';
 import pharmacyRoutes from './routes/pharmacyRoutes.js';
+import billingRoutes from './routes/billingRoutes.js';
+import patientPortalRoutes from './routes/patientPortalRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,6 +54,8 @@ app.use('/api/doctor', doctorRoutes);
 app.use('/api/ipd', ipdRoutes);
 app.use('/api/lab', labRoutes);
 app.use('/api/pharmacy', pharmacyRoutes);
+app.use('/api/billing', billingRoutes);
+app.use('/api/patient-portal', patientPortalRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

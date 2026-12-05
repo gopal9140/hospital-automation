@@ -31,6 +31,7 @@ export const getIpdOverview = asyncHandler(async (_req, res) => {
       b.id, b.ward_id AS wardId, b.bed_number AS bedNumber, b.status,
       a.id AS admissionId, a.admission_code AS admissionCode,
       a.admission_reason AS admissionReason, a.admitted_at AS admittedAt,
+      a.admitted_by_user_id AS admittedByUserId,
       p.id AS patientId, p.uhid, p.full_name AS patientName,
       p.gender, p.blood_group AS bloodGroup, p.allergies,
       u.id AS doctorUserId, u.full_name AS doctorName
@@ -49,7 +50,7 @@ export const getIpdOverview = asyncHandler(async (_req, res) => {
   const [activeAdmissions] = await pool.query(`
     SELECT
       a.id, a.admission_code AS admissionCode, a.admission_reason AS admissionReason,
-      a.admitted_at AS admittedAt, a.bed_id AS bedId,
+      a.admitted_at AS admittedAt, a.bed_id AS bedId, a.admitted_by_user_id AS admittedByUserId,
       b.bed_number AS bedNumber, w.name AS wardName, w.ward_type AS wardType,
       w.daily_rate AS dailyRate,
       p.id AS patientId, p.uhid, p.full_name AS patientName,
@@ -212,6 +213,7 @@ export const transferBed = asyncHandler(async (req, res) => {
     const [[adm]] = await connection.query(
       `SELECT
          a.id, a.admission_code AS admissionCode, a.bed_id AS oldBedId, a.status,
+         a.doctor_user_id AS doctorUserId, a.admitted_by_user_id AS admittedByUserId,
          p.user_id AS patientUserId, p.full_name AS patientName, p.phone AS patientPhone, p.uhid,
          ob.bed_number AS oldBedNumber, ow.name AS oldWardName
        FROM admissions a
@@ -222,6 +224,13 @@ export const transferBed = asyncHandler(async (req, res) => {
       [admissionId]
     );
     if (!adm) throw new AppError('Admission not found.', 404);
+    if (
+      req.user.role === 'DOCTOR' &&
+      adm.doctorUserId !== req.user.id &&
+      adm.admittedByUserId !== req.user.id
+    ) {
+      throw new AppError('You can only transfer patients admitted under your care.', 403);
+    }
     if (adm.status !== 'ADMITTED') {
       throw new AppError('Only active admissions can be transferred.', 400);
     }
@@ -489,6 +498,7 @@ export const getAdmissionCareLog = asyncHandler(async (req, res) => {
        a.id, a.admission_code AS admissionCode, a.admission_reason AS admissionReason,
        a.status, a.admitted_at AS admittedAt, a.discharged_at AS dischargedAt,
        a.discharge_summary AS dischargeSummary,
+       a.doctor_user_id AS doctorUserId, a.admitted_by_user_id AS admittedByUserId,
        p.id AS patientId, p.uhid, p.full_name AS patientName, p.gender,
        p.blood_group AS bloodGroup, p.allergies,
        b.bed_number AS bedNumber, w.name AS wardName, u.full_name AS doctorName
@@ -501,9 +511,20 @@ export const getAdmissionCareLog = asyncHandler(async (req, res) => {
     [admissionId]
   );
   if (!admission) throw new AppError('Admission not found.', 404);
+  if (
+    req.user.role === 'DOCTOR' &&
+    admission.doctorUserId !== req.user.id &&
+    admission.admittedByUserId !== req.user.id
+  ) {
+    throw new AppError('You can only view the care log for patients admitted under your care.', 403);
+  }
 
   const [vitals] = await pool.query(
-    `SELECT v.*, u.full_name AS recordedBy
+    `SELECT
+       v.id, v.temperature_c AS temperatureC, v.bp_systolic AS bpSystolic,
+       v.bp_diastolic AS bpDiastolic, v.heart_rate AS heartRate,
+       v.spo2_percent AS spo2Percent, v.weight_kg AS weightKg, v.notes,
+       v.recorded_at AS recordedAt, u.full_name AS recordedBy
      FROM vitals v
      INNER JOIN users u ON u.id = v.recorded_by_user_id
      WHERE v.admission_id = ? OR v.patient_id = ?
@@ -517,7 +538,7 @@ export const getAdmissionCareLog = asyncHandler(async (req, res) => {
      FROM nursing_notes n
      INNER JOIN users u ON u.id = n.nurse_user_id
      WHERE n.admission_id = ?
-     ORDER BY n.created_at DESC`,
+     ORDER BY n.created_at DESC, n.id DESC`,
     [admissionId]
   );
 
@@ -527,7 +548,7 @@ export const getAdmissionCareLog = asyncHandler(async (req, res) => {
      FROM medication_administrations m
      INNER JOIN users u ON u.id = m.nurse_user_id
      WHERE m.admission_id = ?
-     ORDER BY m.administered_at DESC`,
+     ORDER BY m.administered_at DESC, m.id DESC`,
     [admissionId]
   );
 

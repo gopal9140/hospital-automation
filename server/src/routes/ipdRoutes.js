@@ -73,7 +73,7 @@ router.post(
 );
 router.patch(
   '/admissions/:id/transfer',
-  authorizeRoles('NURSE', 'RECEPTIONIST', 'ADMIN'),
+  authorizeRoles('NURSE', 'DOCTOR', 'RECEPTIONIST', 'ADMIN'),
   validateBody(transferSchema),
   transferBed
 );

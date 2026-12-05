@@ -5,6 +5,10 @@ export const doctorApi = {
     const { data } = await http.get('/doctor/overview');
     return data;
   },
+  async callNextPatient(completeCurrent = false) {
+    const { data } = await http.post('/doctor/queue/call-next', { completeCurrent });
+    return data;
+  },
   async getCatalogs() {
     const { data } = await http.get('/doctor/catalogs');
     return data;
