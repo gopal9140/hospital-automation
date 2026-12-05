@@ -6,6 +6,11 @@ import LoginPage from './pages/LoginPage.jsx';
 import RegisterPatientPage from './pages/RegisterPatientPage.jsx';
 import RoleDashboardOverview from './pages/RoleDashboardOverview.jsx';
 import ProfilePage from './pages/ProfilePage.jsx';
+import AdminOverviewPage from './pages/admin/AdminOverviewPage.jsx';
+import AdminStaffPage from './pages/admin/AdminStaffPage.jsx';
+import AdminDepartmentsPage from './pages/admin/AdminDepartmentsPage.jsx';
+import AdminWardsPage from './pages/admin/AdminWardsPage.jsx';
+import AdminAuditLogsPage from './pages/admin/AdminAuditLogsPage.jsx';
 import { ROLE_HOME_ROUTES } from './config/roleConfig.js';
 
 function RootRedirect() {
@@ -44,8 +49,11 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<RoleDashboardOverview sectionTitle="Admin Control Center" />} />
-            <Route path="*" element={<RoleDashboardOverview sectionTitle="Admin Module (Coming in Branch 3)" />} />
+            <Route index element={<AdminOverviewPage />} />
+            <Route path="staff" element={<AdminStaffPage />} />
+            <Route path="departments" element={<AdminDepartmentsPage />} />
+            <Route path="wards" element={<AdminWardsPage />} />
+            <Route path="audit-logs" element={<AdminAuditLogsPage />} />
           </Route>
 
           {/* Doctor Workspace */}
