@@ -1,113 +1,147 @@
-import { useEffect, useState } from 'react';
-import { Activity, Database, ShieldCheck, Stethoscope } from 'lucide-react';
-import axios from 'axios';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import ProtectedRoute from './components/ProtectedRoute.jsx';
+import AppShell from './components/AppShell.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import RegisterPatientPage from './pages/RegisterPatientPage.jsx';
+import RoleDashboardOverview from './pages/RoleDashboardOverview.jsx';
+import ProfilePage from './pages/ProfilePage.jsx';
+import { ROLE_HOME_ROUTES } from './config/roleConfig.js';
+
+function RootRedirect() {
+  const { user, loading, isAuthenticated } = useAuth();
+  if (loading) return null;
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  return <Navigate to={ROLE_HOME_ROUTES[user.role] || '/login'} replace />;
+}
 
 export default function App() {
-  const [health, setHealth] = useState({ status: 'checking', database: 'checking' });
-
-  useEffect(() => {
-    let active = true;
-    axios
-      .get('/api/health')
-      .then((res) => {
-        if (active) setHealth(res.data);
-      })
-      .catch(() => {
-        if (active) setHealth({ status: 'unreachable', database: 'disconnected' });
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="bg-white border-b border-slate-200 px-6 py-4">
-        <div className="max-w-6xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <img
-              src="/images/hospital-logo.jpg"
-              alt="MedCore HMS Logo"
-              className="h-10 w-10 rounded-lg object-contain border border-slate-200 bg-white p-1"
-            />
-            <div>
-              <h1 className="text-lg font-bold text-slate-900">MedCore HMS</h1>
-              <p className="text-xs text-slate-500">Hospital Management System</p>
-            </div>
-          </div>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<RootRedirect />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPatientPage />} />
 
-          <div className="flex items-center gap-3 text-xs font-medium">
-            <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full ${
-                health.status === 'ok'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-amber-50 text-amber-700 border border-amber-200'
-              }`}
-            >
-              <Activity className="w-3.5 h-3.5" />
-              API: {health.status}
-            </span>
-            <span
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full ${
-                health.database === 'connected'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-slate-100 text-slate-600 border border-slate-200'
-              }`}
-            >
-              <Database className="w-3.5 h-3.5" />
-              MySQL: {health.database}
-            </span>
-          </div>
-        </div>
-      </header>
+          {/* Shared Authenticated Profile */}
+          <Route
+            element={
+              <ProtectedRoute>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route path="/profile" element={<ProfilePage />} />
+          </Route>
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-10 grid md:grid-cols-2 gap-8 items-center">
-        <div className="space-y-6">
-          <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 text-teal-700 text-xs font-semibold border border-teal-200">
-            <ShieldCheck className="w-4 h-4" />
-            Branch 1: Foundation &amp; MySQL Schema Ready
-          </span>
-          <h2 className="text-3xl md:text-4xl font-bold text-slate-900 leading-tight">
-            Unified Clinical, Operational &amp; Financial Hospital Operations
-          </h2>
-          <p className="text-slate-600 leading-relaxed">
-            Built with React, Node.js, Express, and MySQL. Role-based dashboards for Admin,
-            Doctor, Nurse, Receptionist, Pharmacist, Lab Technician, Billing Officer, and Patient
-            are ready for the upcoming feature branches.
-          </p>
-          <div className="grid grid-cols-2 gap-4 pt-2">
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-              <Stethoscope className="w-5 h-5 text-teal-600 mb-2" />
-              <div className="font-semibold text-sm text-slate-900">8 Clinical &amp; Ops Roles</div>
-              <div className="text-xs text-slate-500 mt-1">
-                Complete RBAC workflows across OPD, IPD, Lab &amp; Pharmacy
-              </div>
-            </div>
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-              <Database className="w-5 h-5 text-sky-600 mb-2" />
-              <div className="font-semibold text-sm text-slate-900">MySQL 8.0 Schema</div>
-              <div className="text-xs text-slate-500 mt-1">
-                Normalized tables with automated migrations &amp; seed data
-              </div>
-            </div>
-          </div>
-        </div>
+          {/* Admin Workspace */}
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute allowedRoles={['ADMIN']}>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<RoleDashboardOverview sectionTitle="Admin Control Center" />} />
+            <Route path="*" element={<RoleDashboardOverview sectionTitle="Admin Module (Coming in Branch 3)" />} />
+          </Route>
 
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <img
-            src="/images/login-hero.jpg"
-            alt="Hospital Management Illustration"
-            className="w-full h-72 md:h-80 object-cover"
-          />
-          <div className="p-4 border-t border-slate-100 bg-slate-50/60">
-            <img
-              src="/images/medical-banner.jpg"
-              alt="Medical Banner"
-              className="w-full h-16 object-cover rounded-lg"
-            />
-          </div>
-        </div>
-      </main>
-    </div>
+          {/* Doctor Workspace */}
+          <Route
+            path="/doctor"
+            element={
+              <ProtectedRoute allowedRoles={['DOCTOR']}>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<RoleDashboardOverview sectionTitle="Doctor Clinical Desk" />} />
+            <Route path="*" element={<RoleDashboardOverview sectionTitle="Doctor Module (Coming in Branch 5)" />} />
+          </Route>
+
+          {/* Nurse Workspace */}
+          <Route
+            path="/nurse"
+            element={
+              <ProtectedRoute allowedRoles={['NURSE']}>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<RoleDashboardOverview sectionTitle="Nursing Station" />} />
+            <Route path="*" element={<RoleDashboardOverview sectionTitle="Nursing Module (Coming in Branch 6)" />} />
+          </Route>
+
+          {/* Receptionist Workspace */}
+          <Route
+            path="/reception"
+            element={
+              <ProtectedRoute allowedRoles={['RECEPTIONIST']}>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<RoleDashboardOverview sectionTitle="Front Desk & Appointments" />} />
+            <Route path="*" element={<RoleDashboardOverview sectionTitle="Reception Module (Coming in Branch 4)" />} />
+          </Route>
+
+          {/* Pharmacist Workspace */}
+          <Route
+            path="/pharmacy"
+            element={
+              <ProtectedRoute allowedRoles={['PHARMACIST']}>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<RoleDashboardOverview sectionTitle="Pharmacy & Inventory" />} />
+            <Route path="*" element={<RoleDashboardOverview sectionTitle="Pharmacy Module (Coming in Branch 8)" />} />
+          </Route>
+
+          {/* Lab Technician Workspace */}
+          <Route
+            path="/lab"
+            element={
+              <ProtectedRoute allowedRoles={['LAB_TECH']}>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<RoleDashboardOverview sectionTitle="Diagnostics Laboratory" />} />
+            <Route path="*" element={<RoleDashboardOverview sectionTitle="Laboratory Module (Coming in Branch 7)" />} />
+          </Route>
+
+          {/* Billing Officer Workspace */}
+          <Route
+            path="/billing"
+            element={
+              <ProtectedRoute allowedRoles={['BILLING']}>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<RoleDashboardOverview sectionTitle="Billing & Accounts" />} />
+            <Route path="*" element={<RoleDashboardOverview sectionTitle="Billing Module (Coming in Branch 9)" />} />
+          </Route>
+
+          {/* Patient Portal */}
+          <Route
+            path="/patient"
+            element={
+              <ProtectedRoute allowedRoles={['PATIENT']}>
+                <AppShell />
+              </ProtectedRoute>
+            }
+          >
+            <Route index element={<RoleDashboardOverview sectionTitle="Patient Health Portal" />} />
+            <Route path="*" element={<RoleDashboardOverview sectionTitle="Patient Portal Module (Coming in Branch 9)" />} />
+          </Route>
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }

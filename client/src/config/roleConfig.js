@@ -1,0 +1,166 @@
+import {
+  Activity,
+  BedDouble,
+  Building2,
+  CalendarClock,
+  ClipboardCheck,
+  ClipboardList,
+  CreditCard,
+  FileText,
+  FlaskConical,
+  HeartPulse,
+  LayoutDashboard,
+  Pill,
+  Receipt,
+  ShieldCheck,
+  Stethoscope,
+  UserPlus,
+  Users,
+} from 'lucide-react';
+
+export const ROLE_HOME_ROUTES = {
+  ADMIN: '/admin',
+  DOCTOR: '/doctor',
+  NURSE: '/nurse',
+  RECEPTIONIST: '/reception',
+  PHARMACIST: '/pharmacy',
+  LAB_TECH: '/lab',
+  BILLING: '/billing',
+  PATIENT: '/patient',
+};
+
+export const ROLE_META = {
+  ADMIN: {
+    label: 'Administrator',
+    badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    accent: 'from-indigo-600 to-teal-600',
+    summary: 'Hospital operations overview, staff directory, departments, wards, and audit compliance.',
+    highlights: [
+      'Manage hospital staff accounts & role access across all 8 departments',
+      'Configure clinical departments, consultation fees & doctor duty rosters',
+      'Monitor bed capacity, daily hospital census & system audit logs',
+    ],
+    nav: [
+      { label: 'Overview', path: '/admin', icon: LayoutDashboard, active: true },
+      { label: 'Staff & Users', path: '/admin/staff', icon: Users, branch: 'Branch 3' },
+      { label: 'Departments & Schedules', path: '/admin/departments', icon: Building2, branch: 'Branch 3' },
+      { label: 'Wards & Beds Setup', path: '/admin/wards', icon: BedDouble, branch: 'Branch 3' },
+      { label: 'Audit Logs', path: '/admin/audit-logs', icon: ShieldCheck, branch: 'Branch 3' },
+    ],
+  },
+  DOCTOR: {
+    label: 'Doctor',
+    badgeClass: 'bg-teal-50 text-teal-700 border-teal-200',
+    accent: 'from-teal-600 to-cyan-600',
+    summary: 'Daily OPD consultation queue, patient EMR, e-prescriptions, lab ordering, and IPD rounds.',
+    highlights: [
+      'Review today’s checked-in patients and token queue in real time',
+      'Inspect complete patient EMR timeline, allergies, and vitals trends',
+      'Issue digital e-prescriptions & order pathology/radiology lab tests',
+    ],
+    nav: [
+      { label: 'OPD Queue & Overview', path: '/doctor', icon: Stethoscope, active: true },
+      { label: 'Consultations & EMR', path: '/doctor/consultations', icon: ClipboardList, branch: 'Branch 5' },
+      { label: 'E-Prescriptions', path: '/doctor/prescriptions', icon: FileText, branch: 'Branch 5' },
+      { label: 'IPD Rounds', path: '/doctor/ipd', icon: BedDouble, branch: 'Branch 6' },
+    ],
+  },
+  NURSE: {
+    label: 'Nurse',
+    badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+    accent: 'from-rose-600 to-pink-600',
+    summary: 'Ward & bed occupancy board, patient vitals tracking, MAR, and shift nursing notes.',
+    highlights: [
+      'Record OPD triage & IPD vitals (BP, SpO2, pulse, temperature)',
+      'Manage live bed occupancy, cleaning status & ward transfers',
+      'Log Medication Administration Records (MAR) and shift handoff notes',
+    ],
+    nav: [
+      { label: 'Nursing Station', path: '/nurse', icon: HeartPulse, active: true },
+      { label: 'Ward & Bed Board', path: '/nurse/beds', icon: BedDouble, branch: 'Branch 6' },
+      { label: 'Vitals & Triage', path: '/nurse/vitals', icon: Activity, branch: 'Branch 6' },
+      { label: 'Shift Notes & MAR', path: '/nurse/notes', icon: ClipboardCheck, branch: 'Branch 6' },
+    ],
+  },
+  RECEPTIONIST: {
+    label: 'Receptionist',
+    badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+    accent: 'from-sky-600 to-teal-600',
+    summary: 'Front desk patient registration (UHID), appointment scheduling, check-in tokens & admissions.',
+    highlights: [
+      'Register walk-in & new patients with instant UHID generation',
+      'Schedule, reschedule & check in OPD appointments with token numbers',
+      'Coordinate IPD ward admissions and discharge desk workflows',
+    ],
+    nav: [
+      { label: 'Front Desk Overview', path: '/reception', icon: LayoutDashboard, active: true },
+      { label: 'Patients & UHID', path: '/reception/patients', icon: UserPlus, branch: 'Branch 4' },
+      { label: 'Appointments & Queue', path: '/reception/appointments', icon: CalendarClock, branch: 'Branch 4' },
+      { label: 'Ward Admissions', path: '/reception/admissions', icon: BedDouble, branch: 'Branch 6' },
+    ],
+  },
+  PHARMACIST: {
+    label: 'Pharmacist',
+    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    accent: 'from-emerald-600 to-teal-600',
+    summary: 'Doctor e-prescription queue, batch dispensing, expiry tracking, and stock reorder alerts.',
+    highlights: [
+      'Fulfill incoming e-prescriptions sent directly from doctor consultations',
+      'Track medicine batches, expiry dates & low-stock alerts',
+      'Auto-deduct dispensed inventory and sync pharmacy charges to billing',
+    ],
+    nav: [
+      { label: 'Pharmacy Desk', path: '/pharmacy', icon: Pill, active: true },
+      { label: 'Prescription Queue', path: '/pharmacy/prescriptions', icon: ClipboardList, branch: 'Branch 8' },
+      { label: 'Medicine Inventory', path: '/pharmacy/inventory', icon: Building2, branch: 'Branch 8' },
+    ],
+  },
+  LAB_TECH: {
+    label: 'Lab Technician',
+    badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
+    accent: 'from-violet-600 to-indigo-600',
+    summary: 'Diagnostic order queue, sample tracking, test result entry, abnormal flagging & lab catalog.',
+    highlights: [
+      'Track specimen collection from Ordered -> Sample Collected -> Completed',
+      'Enter structured results against reference ranges with abnormal flags',
+      'Publish printable diagnostic reports directly to doctor & patient portals',
+    ],
+    nav: [
+      { label: 'Laboratory Overview', path: '/lab', icon: FlaskConical, active: true },
+      { label: 'Lab Orders Queue', path: '/lab/orders', icon: ClipboardList, branch: 'Branch 7' },
+      { label: 'Test Catalog', path: '/lab/catalog', icon: FileText, branch: 'Branch 7' },
+    ],
+  },
+  BILLING: {
+    label: 'Billing Officer',
+    badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+    accent: 'from-amber-600 to-orange-600',
+    summary: 'Consolidated OPD/IPD/Lab/Pharmacy invoicing, multi-mode payments, receipts & dues.',
+    highlights: [
+      'Generate itemized invoices across consultations, rooms, labs & pharmacy',
+      'Record Cash, Card, UPI, Bank Transfer & Insurance payments',
+      'Print official payment receipts and monitor pending patient dues',
+    ],
+    nav: [
+      { label: 'Billing Overview', path: '/billing', icon: CreditCard, active: true },
+      { label: 'Invoices & Receipts', path: '/billing/invoices', icon: Receipt, branch: 'Branch 9' },
+    ],
+  },
+  PATIENT: {
+    label: 'Patient Portal',
+    badgeClass: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+    accent: 'from-cyan-600 to-teal-600',
+    summary: 'Self-service appointment booking, live OPD tokens, prescriptions, lab reports, and bills.',
+    highlights: [
+      'Book OPD appointments by department and specialist doctor',
+      'Track upcoming appointments and live token numbers',
+      'Download digital prescriptions, verified lab reports & paid receipts',
+    ],
+    nav: [
+      { label: 'My Health Home', path: '/patient', icon: LayoutDashboard, active: true },
+      { label: 'My Appointments', path: '/patient/appointments', icon: CalendarClock, branch: 'Branch 9' },
+      { label: 'Prescriptions & Labs', path: '/patient/records', icon: FileText, branch: 'Branch 9' },
+      { label: 'My Bills', path: '/patient/bills', icon: Receipt, branch: 'Branch 9' },
+    ],
+  },
+};
