@@ -62,7 +62,7 @@ export const ROLE_META = {
       { label: 'OPD Queue & Overview', path: '/doctor', icon: Stethoscope, active: true },
       { label: 'Consultations & EMR', path: '/doctor/consultations', icon: ClipboardList, active: true },
       { label: 'E-Prescriptions', path: '/doctor/prescriptions', icon: FileText, active: true },
-      { label: 'IPD Rounds', path: '/doctor/ipd', icon: BedDouble, branch: 'Branch 6' },
+      { label: 'IPD Rounds', path: '/doctor/ipd', icon: BedDouble, active: true },
     ],
   },
   NURSE: {
@@ -77,9 +77,9 @@ export const ROLE_META = {
     ],
     nav: [
       { label: 'Nursing Station', path: '/nurse', icon: HeartPulse, active: true },
-      { label: 'Ward & Bed Board', path: '/nurse/beds', icon: BedDouble, branch: 'Branch 6' },
-      { label: 'Vitals & Triage', path: '/nurse/vitals', icon: Activity, branch: 'Branch 6' },
-      { label: 'Shift Notes & MAR', path: '/nurse/notes', icon: ClipboardCheck, branch: 'Branch 6' },
+      { label: 'Ward & Bed Board', path: '/nurse/beds', icon: BedDouble, active: true },
+      { label: 'Vitals & Triage', path: '/nurse/vitals', icon: Activity, active: true },
+      { label: 'Shift Notes & MAR', path: '/nurse/notes', icon: ClipboardCheck, active: true },
     ],
   },
   RECEPTIONIST: {
@@ -96,7 +96,7 @@ export const ROLE_META = {
       { label: 'Front Desk Overview', path: '/reception', icon: LayoutDashboard, active: true },
       { label: 'Patients & UHID', path: '/reception/patients', icon: UserPlus, active: true },
       { label: 'Appointments & Queue', path: '/reception/appointments', icon: CalendarClock, active: true },
-      { label: 'Ward Admissions', path: '/reception/admissions', icon: BedDouble, branch: 'Branch 6' },
+      { label: 'Ward Admissions', path: '/reception/admissions', icon: BedDouble, active: true },
     ],
   },
   PHARMACIST: {

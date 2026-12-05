@@ -18,6 +18,9 @@ import ReceptionAppointmentsPage from './pages/reception/ReceptionAppointmentsPa
 import DoctorOverviewPage from './pages/doctor/DoctorOverviewPage.jsx';
 import DoctorConsultationPage from './pages/doctor/DoctorConsultationPage.jsx';
 import DoctorPrescriptionsPage from './pages/doctor/DoctorPrescriptionsPage.jsx';
+import WardBedBoardPage from './pages/ipd/WardBedBoardPage.jsx';
+import NurseVitalsPage from './pages/ipd/NurseVitalsPage.jsx';
+import NurseCareLogPage from './pages/ipd/NurseCareLogPage.jsx';
 import { ROLE_HOME_ROUTES } from './config/roleConfig.js';
 
 function RootRedirect() {
@@ -77,7 +80,7 @@ export default function App() {
             <Route path="consultations" element={<DoctorConsultationPage />} />
             <Route path="consultations/:appointmentId" element={<DoctorConsultationPage />} />
             <Route path="prescriptions" element={<DoctorPrescriptionsPage />} />
-            <Route path="*" element={<RoleDashboardOverview sectionTitle="IPD Rounds (Coming in Branch 6)" />} />
+            <Route path="ipd" element={<WardBedBoardPage title="IPD Rounds & Inpatients" />} />
           </Route>
 
           {/* Nurse Workspace */}
@@ -89,8 +92,11 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<RoleDashboardOverview sectionTitle="Nursing Station" />} />
-            <Route path="*" element={<RoleDashboardOverview sectionTitle="Nursing Module (Coming in Branch 6)" />} />
+            <Route index element={<WardBedBoardPage title="Nursing Station — Ward & Bed Board" />} />
+            <Route path="beds" element={<WardBedBoardPage title="Ward & Bed Board" />} />
+            <Route path="vitals" element={<NurseVitalsPage />} />
+            <Route path="notes" element={<NurseCareLogPage />} />
+            <Route path="admissions/:admissionId" element={<NurseCareLogPage />} />
           </Route>
 
           {/* Receptionist Workspace */}
@@ -105,7 +111,7 @@ export default function App() {
             <Route index element={<ReceptionOverviewPage />} />
             <Route path="patients" element={<ReceptionPatientsPage />} />
             <Route path="appointments" element={<ReceptionAppointmentsPage />} />
-            <Route path="*" element={<RoleDashboardOverview sectionTitle="Ward Admissions (Coming in Branch 6)" />} />
+            <Route path="admissions" element={<WardBedBoardPage title="Ward Admissions & Bed Allocation" />} />
           </Route>
 
           {/* Pharmacist Workspace */}
